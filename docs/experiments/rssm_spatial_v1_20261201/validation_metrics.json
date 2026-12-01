@@ -1,0 +1,127 @@
+{
+  "schema_version": 2,
+  "backend": "rssm",
+  "sampling": {
+    "count": 5,
+    "seed": 42,
+    "model_options": {
+      "stochastic": 64,
+      "decoder": "spatial",
+      "open_loop_weight": 1.0,
+      "rgb_weight": 2.0,
+      "kl_weight": 0.01
+    }
+  },
+  "stochastic_metrics": {
+    "mean_sample_ade_m": 0.11142429027061623,
+    "best_of_k_ade_m": 0.10284517142617215,
+    "trajectory_std_m": 0.013499110950551067
+  },
+  "device": "cuda:0",
+  "split": "val",
+  "windows": 416,
+  "scene_ids": [
+    "2011_09_26_drive_0013_sync",
+    "2011_09_26_drive_0056_sync"
+  ],
+  "metrics": {
+    "learned_logged_motion": {
+      "rgb_l1": 0.09306105135832556,
+      "psnr_db": 17.186034578543442,
+      "ego_ade_m": 0.11162854760634498,
+      "ego_fde_m": 0.18295663753479646,
+      "gaussian_chamfer_m": 2.0555653693512657,
+      "surface_mask_iou": 0.9931904291873905,
+      "psnr_step_1_db": 21.697495428415444,
+      "psnr_step_2_db": 19.305844600384052,
+      "psnr_step_3_db": 17.887170984194828,
+      "psnr_step_4_db": 16.91999663068698,
+      "psnr_step_5_db": 16.20731068115968,
+      "psnr_step_6_db": 15.641974848050337,
+      "psnr_step_7_db": 15.129739190523441,
+      "psnr_step_8_db": 14.698743966909555
+    },
+    "learned_current_motion": {
+      "rgb_l1": 0.09338656343662968,
+      "psnr_db": 17.14856584943258,
+      "ego_ade_m": 0.12807780487212136,
+      "ego_fde_m": 0.23558836110924647,
+      "gaussian_chamfer_m": 2.0520377247056993,
+      "surface_mask_iou": 0.9920911156422856,
+      "psnr_step_1_db": 21.694168152717445,
+      "psnr_step_2_db": 19.28607627978692,
+      "psnr_step_3_db": 17.85807902079362,
+      "psnr_step_4_db": 16.8860860650356,
+      "psnr_step_5_db": 16.16541174741892,
+      "psnr_step_6_db": 15.593956222900978,
+      "psnr_step_7_db": 15.068977690660036,
+      "psnr_step_8_db": 14.635771772036186
+    },
+    "persistence": {
+      "rgb_l1": 0.1260113592277496,
+      "psnr_db": 14.290031772393446,
+      "ego_ade_m": 0.06776428089674133,
+      "ego_fde_m": 0.0916629916833839,
+      "gaussian_chamfer_m": 2.1328875531908125,
+      "surface_mask_iou": 0.9986083222500023,
+      "psnr_step_1_db": 17.9839889728106,
+      "psnr_step_2_db": 15.604574822462522,
+      "psnr_step_3_db": 14.479866224985857,
+      "psnr_step_4_db": 13.863839041728239,
+      "psnr_step_5_db": 13.477561460091518,
+      "psnr_step_6_db": 13.269077527981539,
+      "psnr_step_7_db": 13.027046522268883,
+      "psnr_step_8_db": 12.61429973749014
+    },
+    "action_warp": {
+      "rgb_l1": 0.1260113592277496,
+      "psnr_db": 14.290031772393446,
+      "ego_ade_m": 0.06776428089674133,
+      "ego_fde_m": 0.0916629916833839,
+      "gaussian_chamfer_m": 3.816349521709176,
+      "surface_mask_iou": 0.9986083222500023,
+      "psnr_step_1_db": 17.9839889728106,
+      "psnr_step_2_db": 15.604574822462522,
+      "psnr_step_3_db": 14.479866224985857,
+      "psnr_step_4_db": 13.863839041728239,
+      "psnr_step_5_db": 13.477561460091518,
+      "psnr_step_6_db": 13.269077527981539,
+      "psnr_step_7_db": 13.027046522268883,
+      "psnr_step_8_db": 12.61429973749014
+    },
+    "constant_speed": {
+      "rgb_l1": 0.1260113592277496,
+      "psnr_db": 14.290031772393446,
+      "ego_ade_m": 0.09509690691573688,
+      "ego_fde_m": 0.17005727032826073,
+      "gaussian_chamfer_m": 3.816061964061541,
+      "surface_mask_iou": 0.9986083222500023,
+      "psnr_step_1_db": 17.9839889728106,
+      "psnr_step_2_db": 15.604574822462522,
+      "psnr_step_3_db": 14.479866224985857,
+      "psnr_step_4_db": 13.863839041728239,
+      "psnr_step_5_db": 13.477561460091518,
+      "psnr_step_6_db": 13.269077527981539,
+      "psnr_step_7_db": 13.027046522268883,
+      "psnr_step_8_db": 12.61429973749014
+    }
+  },
+  "checkpoint_sha256": "8602cc552899cc2b90e24685a377d11b9b8b92ee11c7a1ecd43d00c826569e31",
+  "dataset_sha256": "530ace9e649006e9679d5fe6a64b7aaf4e06fc72efc190e5baa992c791472bc5",
+  "ablation": {
+    "no_geometry": false,
+    "no_actions": false
+  },
+  "conditioning": {
+    "learned_logged_motion": "Future motion-derived labels supplied as scenario; conditional prediction, not autonomous forecasting.",
+    "learned_current_motion": "Zero acceleration/yaw condition; no future motion labels supplied.",
+    "action_warp": "Analytic ego and Gaussian rigid-motion baseline, supplied logged motion.",
+    "constant_speed": "No future action labels; zero acceleration/yaw analytic ego and geometry, last image.",
+    "persistence": "Last image/surfaces; analytic ego using supplied logged motion."
+  },
+  "limitations": [
+    "Held-out windows overlap and are correlated; see scene_ids for the evaluated drives.",
+    "Gaussian metrics compare DGGT/stereo pseudo-geometry, not independent 3D ground truth.",
+    "No closed-loop driving, occupancy truth, safety or benchmark claim."
+  ]
+}

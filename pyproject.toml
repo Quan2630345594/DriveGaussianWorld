@@ -4,13 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "drive-gaussian-world"
-version = "0.4.0"
+version = "0.5.0"
 description = "Causal Gaussian driving world models with native DGGT and action-conditioned latent dynamics"
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.24,<2", "torch>=2.4,<2.6", "Pillow>=10", "scipy>=1.10", "opencv-python-headless>=4.8,<5", "requests>=2.31"]
 
 [project.optional-dependencies]
 test = ["pytest>=8"]
+analysis = ["matplotlib>=3.8,<3.11"]
 dggt = ["accelerate>=0.30", "huggingface_hub>=0.24", "torchvision>=0.19,<0.21"]
 
 [tool.setuptools.packages.find]

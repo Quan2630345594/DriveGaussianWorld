@@ -1,0 +1,33 @@
+step 1/6000 train=0.7923 val=0.3791 device=cuda:0
+step 200/6000 train=0.7229 val=0.2514 device=cuda:0
+step 400/6000 train=0.5161 val=0.2485 device=cuda:0
+step 600/6000 train=0.5889 val=0.2456 device=cuda:0
+step 800/6000 train=0.5642 val=0.2438 device=cuda:0
+runs/rssm_spatial_v1_20261201/best.pt
+step 1000/6000 train=0.5908 val=0.2356 device=cuda:0
+step 1200/6000 train=0.5191 val=0.2328 device=cuda:0
+step 1400/6000 train=0.5484 val=0.2308 device=cuda:0
+step 1600/6000 train=0.4483 val=0.2289 device=cuda:0
+step 1800/6000 train=0.4375 val=0.2274 device=cuda:0
+step 2000/6000 train=0.5650 val=0.2286 device=cuda:0
+step 2200/6000 train=0.4941 val=0.2266 device=cuda:0
+step 2400/6000 train=0.4396 val=0.2258 device=cuda:0
+step 2600/6000 train=0.5114 val=0.2245 device=cuda:0
+step 2800/6000 train=0.4267 val=0.2260 device=cuda:0
+step 3000/6000 train=0.5303 val=0.2232 device=cuda:0
+step 3200/6000 train=0.5128 val=0.2239 device=cuda:0
+step 3400/6000 train=0.4711 val=0.2241 device=cuda:0
+step 3600/6000 train=0.4509 val=0.2232 device=cuda:0
+step 3800/6000 train=0.4389 val=0.2208 device=cuda:0
+step 4000/6000 train=0.4291 val=0.2206 device=cuda:0
+step 4200/6000 train=0.4504 val=0.2200 device=cuda:0
+step 4400/6000 train=0.4656 val=0.2230 device=cuda:0
+step 4600/6000 train=0.5251 val=0.2200 device=cuda:0
+step 4800/6000 train=0.5001 val=0.2205 device=cuda:0
+step 5000/6000 train=0.4941 val=0.2218 device=cuda:0
+step 5200/6000 train=0.4731 val=0.2200 device=cuda:0
+step 5400/6000 train=0.4761 val=0.2199 device=cuda:0
+step 5600/6000 train=0.4679 val=0.2188 device=cuda:0
+step 5800/6000 train=0.4667 val=0.2186 device=cuda:0
+step 6000/6000 train=0.4923 val=0.2173 device=cuda:0
+runs/rssm_spatial_v1_20261201/best.pt

@@ -12,6 +12,7 @@ def train(dataset,output,steps=200,batch_size=4,history=3,horizon=4,hidden=96,lr
     if min(steps,batch_size,history,horizon,hidden,threads)<=0 or num_workers<0 or lr<=0:
         raise ValueError('invalid training hyperparameters')
     if val_every<1 or patience<1 or max_seconds<=0 or not 0<memory_fraction<=1:raise ValueError('invalid runtime budget')
+    if model_options is None:model_options={'stochastic':64,'decoder':'spatial','open_loop_weight':1.0,'rgb_weight':2.0,'kl_weight':0.01,'flow_weight':0.05}
     selected=configure_runtime(seed,threads,device)
     # Validate precision before creating artifacts or loading the data.
     precision_context(selected,precision)
@@ -140,7 +141,7 @@ def main():
         p.add_argument('--'+name,type=int,default=default)
     p.add_argument('--lr',type=float,default=0.0003)
     p.add_argument('--backend',choices=['rssm'],default='rssm')
-    p.add_argument('--model-options',type=json.loads,default={},help='Backend options as a JSON object')
+    p.add_argument('--model-options',type=json.loads,default=None,help='Backend options as a JSON object')
     p.add_argument('--device',default='cuda',help='cuda, cuda:N, cpu or auto')
     p.add_argument('--precision',choices=['fp32','fp16','bf16'],default='fp32')
     p.add_argument('--no-geometry',action='store_true');p.add_argument('--no-actions',action='store_true')

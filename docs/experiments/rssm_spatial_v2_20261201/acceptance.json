@@ -1,0 +1,40 @@
+{
+  "status": "ACCEPTED_FOR_SHORT_HORIZON_ENGINEERING_VALIDATION",
+  "selected": "spatial_v2",
+  "best_step": 6000,
+  "selection": "Validation only: nearly unchanged PSNR, lower flow folding, fixed-window visual review.",
+  "numeric_checks": {
+    "psnr_gain_db": 2.8926242039753856,
+    "lower_l1": true,
+    "action_sensitive": true,
+    "each_log_improves": true,
+    "numeric_checks_passed": true,
+    "visual_review_required": true,
+    "scope": "Engineering validation; not blind test or counterfactual accuracy."
+  },
+  "visual_review": {
+    "completed": true,
+    "rule": "Middle window of each validation log, frames 0/3/7 and animated sequence.",
+    "observations": [
+      "Visible camera/background motion beyond persistence.",
+      "V2 reduces severe V1 stretching.",
+      "Foreground vehicles and disoccluded content still distort/blur near 0.8 seconds."
+    ]
+  },
+  "not_established": [
+    "Photorealistic foreground dynamics",
+    "Improved ego trajectory versus analytic baseline",
+    "Counterfactual accuracy",
+    "Stochastic multimodality",
+    "Cross-dataset generalization"
+  ],
+  "verification": {
+    "local_tests": 51,
+    "server_tests": 51,
+    "fp16_loss_and_gradients": "finite",
+    "bf16_loss_and_gradients": "finite",
+    "legacy_checkpoint_strict_load": "passed"
+  },
+  "test_used_for_selection": false,
+  "known_test_context": "Previously observed logs: diagnostic, not a new blind test."
+}

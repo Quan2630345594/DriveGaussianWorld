@@ -1,0 +1,30 @@
+{
+  "status": "COMPLETED",
+  "stop_reason": "max_steps",
+  "device": "cuda:0",
+  "seed": 42,
+  "precision": "fp32",
+  "backend": "rssm",
+  "model_options": {
+    "stochastic": 64,
+    "decoder": "spatial",
+    "open_loop_weight": 1.0,
+    "rgb_weight": 2.0,
+    "kl_weight": 0.01,
+    "flow_weight": 0.05
+  },
+  "steps": 6000,
+  "train_windows": 6481,
+  "val_windows": 416,
+  "parameters": 740329,
+  "best_val_loss": 0.2190226883842395,
+  "wall_seconds": 716.8860775689973,
+  "peak_cuda_allocated_bytes": 810264064,
+  "peak_cuda_reserved_bytes": 834666496,
+  "checkpoint_sha256": "8a0d9b47f64ee75200bc3312410c0130cf75d6e60fd1392da2cccf1595781ccf",
+  "torch": "2.4.1+cu124",
+  "python": "3.10.22",
+  "geometry_sources": [
+    "dggt"
+  ]
+}

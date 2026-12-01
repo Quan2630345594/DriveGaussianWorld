@@ -74,8 +74,8 @@ def evaluate(dataset,checkpoint,output,split='test',batch_size=4,threads=2,devic
             used=torch.zeros_like(actions) if cfg['no_actions'] else actions
             state=model.observe(batch['observation'])
             logged=model.rollout(state,used,dt)
-            # An available-now scenario uses zero acceleration and yaw rate estimated from history is unavailable
-            # in this observation contract; keep a straight constant-speed condition, with no target-derived action.
+            # Available-now reference keeps straight constant-speed future conditions.
+            # Historical motion remains observed; no target-derived future action is supplied.
             current=model.rollout(state,torch.zeros_like(actions),dt)
             if samples>1:
                 candidates=[logged]+[model(batch['observation'],used,dt) for _ in range(samples-1)]

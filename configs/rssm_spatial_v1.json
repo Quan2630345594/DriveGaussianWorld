@@ -1,0 +1,29 @@
+{
+  "device": "cuda",
+  "precision": "fp32",
+  "threads": 2,
+  "seed": 42,
+  "model": {
+    "history": 4,
+    "horizon": 8,
+    "hidden": 256,
+    "backend": "rssm",
+    "model_options": {
+      "stochastic": 64,
+      "decoder": "spatial",
+      "open_loop_weight": 1.0,
+      "rgb_weight": 2.0,
+      "kl_weight": 0.01
+    }
+  },
+  "training": {
+    "steps": 6000,
+    "batch_size": 16,
+    "lr": 0.0003,
+    "val_every": 200,
+    "patience": 8,
+    "min_delta": 0.0005,
+    "max_seconds": 3600,
+    "memory_fraction": 0.15
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "dataset": "data/processed/kitti_driving_dggt_full",
+  "steps": 6000,
+  "batch_size": 16,
+  "history": 4,
+  "horizon": 8,
+  "hidden": 256,
+  "lr": 0.0003,
+  "seed": 42,
+  "threads": 2,
+  "no_geometry": false,
+  "no_actions": false,
+  "device": "cuda:0",
+  "precision": "fp32",
+  "num_workers": 0,
+  "backend": "rssm",
+  "model_options": {
+    "stochastic": 64,
+    "decoder": "spatial",
+    "open_loop_weight": 1.0,
+    "rgb_weight": 2.0,
+    "kl_weight": 0.01
+  },
+  "val_every": 200,
+  "patience": 8,
+  "min_delta": 0.0005,
+  "max_seconds": 3600.0,
+  "memory_fraction": 0.15
+}

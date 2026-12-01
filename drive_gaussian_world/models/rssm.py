@@ -17,10 +17,19 @@ def stack_predictions(frames):
 
 class RSSMWorldModel(SceneDecoder):
     def __init__(self,hidden=96,use_geometry=True,stochastic=32,kl_weight=0.1,
-                 kl_balance=0.8,free_nats=1.0):
+                 kl_balance=0.8,free_nats=1.0,decoder='legacy',open_loop_weight=0.,rgb_weight=0.,flow_weight=0.):
         super().__init__(hidden,use_geometry)
         if stochastic<1 or kl_weight<0 or not 0<=kl_balance<=1 or free_nats<0:
             raise ValueError('invalid RSSM configuration')
+        if decoder not in ('legacy','spatial') or open_loop_weight<0 or rgb_weight<0 or flow_weight<0:raise ValueError('invalid decoder/loss options')
+        if flow_weight and decoder!='spatial':raise ValueError('flow regularization requires spatial decoder')
+        self.flow_weight=flow_weight
+        self.decoder_kind=decoder;self.open_loop_weight=open_loop_weight;self.rgb_weight=rgb_weight
+        if decoder=='spatial':
+            from .spatial import SpatialDecoder
+            self.spatial_decoder=SpatialDecoder(hidden)
+            del self.image_decoder
+            nn.init.zeros_(self.ego_decoder[-1].weight);nn.init.zeros_(self.ego_decoder[-1].bias)
         self.stochastic=stochastic;self.kl_weight=kl_weight
         self.kl_balance=kl_balance;self.free_nats=free_nats
         # Dreamer-style recurrent deterministic state and stochastic latent state.
@@ -43,25 +52,28 @@ class RSSMWorldModel(SceneDecoder):
 
     def observe(self,observation,*,sample=True,generator=None):
         # Common observer strictly accepts historical fields only.
-        if set(observation)!={'rgb','tokens','mask','speed'}:raise ValueError('unexpected observation fields')
+        required={'rgb','tokens','mask','speed'}
+        if not required<=set(observation) or set(observation)-required-{'history_actions','history_dt'}:raise ValueError('unexpected observation fields')
         b,t=observation['rgb'].shape[:2]
         h=observation['rgb'].new_zeros(b,self.hidden)
         z=h.new_zeros(b,self.stochastic)
         for i in range(t):
-            # Historical controls/dt are absent from the observation contract.
-            # Use zero unknown controls and observed speed for the filtering recurrence.
+            # Legacy checkpoints retain zero unknown historical controls.
+            # Spatial models use only transitions strictly inside the observed history.
             features=self.encode_frame(*(observation[k][:,i] for k in ('rgb','tokens','mask','speed')))
             unknown=h.new_zeros(b,4);unknown[:,-1]=observation['speed'][:,i]/20
+            if self.decoder_kind=='spatial' and i>0 and 'history_actions' in observation and 'history_dt' in observation:
+                unknown=control(observation['history_actions'][:,i-1],observation['history_dt'][:,i-1],observation['speed'][:,i-1])
             h=self.dynamics(torch.cat([z.to(h.dtype),unknown],-1),h)
             z=self.draw(self.distribution(self.posterior(torch.cat([h,features],-1))),sample,generator)
         state=self.scene_state(observation,h)
-        state.update(stochastic=z)
+        state.update(stochastic=z,anchor=observation['rgb'][:,-1],previous=observation['rgb'][:,-2] if t>1 else observation['rgb'][:,-1])
         return state
 
     def _roll(self,state,actions,dt,*,sample=True,generator=None,target=None):
         self.validate_condition(actions,dt)
         h=state['hidden'];z=state['stochastic'];image=state['rgb'];tokens=state['tokens'];speed=state['speed']
-        frames=[];kls=[]
+        frames=[];kls=[];flows=[];motion=h.new_zeros(h.shape[0],4)
         for i in range(actions.shape[1]):
             a=actions[:,i];delta=dt[:,i]
             h=self.dynamics(torch.cat([z.to(h.dtype),control(a,delta,speed)],-1),h)
@@ -74,9 +86,17 @@ class RSSMWorldModel(SceneDecoder):
                 kls.append(self.balanced_kl(stats,prior))
             z=self.draw(stats,sample,generator)
             feature=self.feature(torch.cat([h,z.to(h.dtype)],-1))
-            image,tokens,mask,ego,speed=self.decode_step(feature,image,tokens,speed,a,delta)
+            if self.decoder_kind=='spatial':
+                motion=motion+torch.stack([speed*delta/10,a[:,0]*delta/5,a[:,1]*delta,delta],-1)
+                image,flow=self.spatial_decoder(feature,state['previous'],state['anchor'],motion)
+                flows.append(flow)
+                tokens,mask,ego,speed=self.decode_geometry(feature,tokens,speed,a,delta)
+            else:
+                image,tokens,mask,ego,speed=self.decode_step(feature,image,tokens,speed,a,delta)
             frames.append((image,tokens,mask,ego))
-        return stack_predictions(frames),kls
+        prediction=stack_predictions(frames)
+        if flows:prediction['flow']=torch.stack(flows,1)
+        return prediction,kls
 
     def rollout(self,state,actions,dt,*,sample=True,generator=None):
         # Future observations cannot be passed to this interface.
@@ -94,7 +114,24 @@ class RSSMWorldModel(SceneDecoder):
         prediction,kls=self._roll(self.observe(observation),actions,dt,target=target)
         reconstruction,logs=world_loss(prediction,target)
         kl=torch.stack(kls).mean()
-        total=reconstruction+self.kl_weight*kl
+        rgb_aux=F.mse_loss(prediction['rgb'],target['rgb'])
+        total=reconstruction+self.kl_weight*kl+self.rgb_weight*rgb_aux
+        if self.flow_weight:
+            from .spatial import flow_regularizer
+            flow_loss=flow_regularizer(prediction['flow'])
+            total=total+self.flow_weight*flow_loss
+            logs['posterior_flow_regularizer']=float(flow_loss.detach())
+        if self.open_loop_weight:
+            imagined=self(observation,actions,dt)
+            open_loss,open_logs=world_loss(imagined,target)
+            open_rgb=F.mse_loss(imagined['rgb'],target['rgb'])
+            total=total+self.open_loop_weight*(open_loss+self.rgb_weight*open_rgb)
+            if self.flow_weight:
+                flow_loss=flow_regularizer(imagined['flow'])
+                total=total+self.open_loop_weight*self.flow_weight*flow_loss
+                logs['prior_flow_regularizer']=float(flow_loss.detach())
+            logs.update(open_loop_reconstruction=float(open_loss.detach()),open_loop_rgb_l1=open_logs['rgb_l1'])
+        logs.update(rgb_mse=float(rgb_aux.detach()))
         logs.update(reconstruction=float(reconstruction.detach()),kl=float(kl.detach()),total=float(total.detach()))
         return total,logs
 

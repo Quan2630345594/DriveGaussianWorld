@@ -1,0 +1,20 @@
+{
+  "device": "cuda:0",
+  "precision": "fp32",
+  "threads": 2,
+  "seed": 42,
+  "model": {
+    "hidden": 256,
+    "history": 4,
+    "horizon": 8,
+    "model_options": {
+      "stochastic": 64,
+      "decoder": "legacy"
+    }
+  },
+  "training": {
+    "steps": 20000,
+    "batch_size": 16,
+    "lr": 0.0003
+  }
+}

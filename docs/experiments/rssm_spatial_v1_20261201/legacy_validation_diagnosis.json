@@ -1,0 +1,44 @@
+{
+  "split": "val",
+  "windows": 416,
+  "checkpoint": "runs/rssm_phase1_20261201/best.pt",
+  "metrics": {
+    "prior_psnr": 14.294728182829344,
+    "prior_l1": 0.12597817908793402,
+    "posterior_oracle_psnr": 14.294771102758554,
+    "posterior_oracle_l1": 0.12597554291670138,
+    "persistence_psnr": 14.290031772393446,
+    "persistence_l1": 0.12601136167247134,
+    "rgb_change_from_persistence": 0.002121510300639784,
+    "rgb_action_response": 0.0012837205887570656,
+    "ego_action_response": 0.03622700369361645
+  },
+  "scenes": {
+    "2011_09_26_drive_0013_sync": {
+      "prior_psnr": 12.763276602092542,
+      "prior_l1": 0.16215470937409796,
+      "posterior_oracle_psnr": 12.763313967482487,
+      "posterior_oracle_l1": 0.1621531709692532,
+      "persistence_psnr": 12.760541005242139,
+      "persistence_l1": 0.16219366229790494,
+      "rgb_change_from_persistence": 0.0023828019795911317,
+      "rgb_action_response": 0.0013494991961712564,
+      "ego_action_response": 0.03189213410075894
+    },
+    "2011_09_26_drive_0056_sync": {
+      "prior_psnr": 15.014456310878794,
+      "prior_l1": 0.10897648817606191,
+      "posterior_oracle_psnr": 15.014501841245186,
+      "posterior_oracle_l1": 0.10897333609341732,
+      "persistence_psnr": 15.008838387344415,
+      "persistence_l1": 0.10900695890504143,
+      "rgb_change_from_persistence": 0.001998712444454168,
+      "rgb_action_response": 0.0012528069676048133,
+      "ego_action_response": 0.03826423922665549
+    }
+  },
+  "caveats": [
+    "Posterior reads future targets: diagnosis only, not deployable prediction.",
+    "Yaw perturbation tests sensitivity, not counterfactual accuracy."
+  ]
+}

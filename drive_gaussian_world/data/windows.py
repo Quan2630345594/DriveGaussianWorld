@@ -24,7 +24,9 @@ class DrivingWindows(Dataset):
         observation={'rgb':torch.from_numpy(a['rgb'][h].copy()).float()/255,
             'tokens':torch.from_numpy(a['tokens'][h].copy()).float(),
             'mask':torch.from_numpy(a['token_mask'][h].copy()),
-            'speed':torch.tensor(a['speed'][h].copy(),dtype=torch.float32)}
+            'speed':torch.tensor(a['speed'][h].copy(),dtype=torch.float32),
+            'history_actions':torch.from_numpy(a['actions'][end-self.history+1:end].copy()).float(),
+            'history_dt':torch.from_numpy(a['dt'][end-self.history+1:end].copy()).float()}
         # Actions are a separately supplied scenario, not a property of the observation.
         condition={'actions':torch.from_numpy(a['actions'][end:end+self.horizon].copy()),
                    'dt':torch.from_numpy(a['dt'][end:end+self.horizon].copy())}

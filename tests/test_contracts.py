@@ -19,7 +19,7 @@ def test_corrupted_episode_rejected(dataset):
 
 def test_explicit_future_separation(dataset):
     ds=DrivingWindows(dataset,'train',3,4);batch=ds[0]
-    assert set(batch['observation'])=={'rgb','tokens','mask','speed'}
+    assert set(batch['observation'])=={'rgb','tokens','mask','speed','history_actions','history_dt'}
     assert batch['observation']['rgb'].shape[0]==3
     assert batch['target']['rgb'].shape[0]==4
     assert batch['anchor']==8

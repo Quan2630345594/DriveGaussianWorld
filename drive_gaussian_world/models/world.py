@@ -44,9 +44,12 @@ class SceneDecoder(nn.Module):
         return {'hidden':h,'rgb':rgb[:,-1],'tokens':last_tokens,
                 'mask':last_mask,'speed':speed[:,-1]}
     def decode_step(self,h,image,tokens,speed,a,delta):
-        prior,speed,ego=warp_gaussians(tokens,speed,a,delta)
-        # Shared residual head; inference rollout never re-encodes predicted RGB as observations.
         image=(image+0.15*torch.tanh(self.image_decoder(h))).clamp(0,1)
+        tokens,mask,ego,speed=self.decode_geometry(h,tokens,speed,a,delta)
+        return image,tokens,mask,ego,speed
+
+    def decode_geometry(self,h,tokens,speed,a,delta):
+        prior,speed,ego=warp_gaussians(tokens,speed,a,delta)
         emb=self.slots.weight[None].expand(h.shape[0],-1,-1)
         raw=self.gaussian_decoder(torch.cat([h[:,None].expand(-1,64,-1),emb,prior],-1))
         xyz=prior[:,:,:3]+0.1*torch.tanh(raw[:,:,:3])
@@ -57,7 +60,7 @@ class SceneDecoder(nn.Module):
         dynamic=(prior[:,:,14:16]+0.1*torch.tanh(raw[:,:,14:16])).clamp(0,1)
         tokens=torch.cat([xyz,features,scales,quat,dynamic],-1)
         ego=ego+torch.tanh(self.ego_decoder(h))*ego.new_tensor([1.,1.,0.1])
-        return image,tokens,raw[:,:,16],ego,speed
+        return tokens,raw[:,:,16],ego,speed
 
 
 def world_loss(pred,target):

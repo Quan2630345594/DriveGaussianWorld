@@ -59,14 +59,18 @@ flowchart LR
 世界模型采用 Dreamer 风格的连续 RSSM，由确定性循环状态和随机潜状态共同描述场景。当前实现关注动作条件未来预测，不包含 actor、critic、奖励模型或在线强化学习，不能视为完整 Dreamer 复现。
 
 1. **观测编码**：CNN 将 `3×32×96` RGB 编码为 64 维向量；Gaussian 集合经共享 MLP 和 masked mean 编码为 48 维，与速度拼接为 113 维观测特征。
-2. **随机动力学**：循环单元根据上一随机状态和 `[a/5, yaw_rate, dt, speed/20]` 更新确定性状态；先验预测随机状态分布，训练时后验额外读取对应观测。历史动作尚未进入观测契约，历史过滤使用零未知控制及已观测速度。
-3. **联合解码**：拼接确定性与随机状态，经投影后预测图像残差、Gaussian 属性及自车运动残差。几何分支包含解析自车运动先验，RGB 分支是独立反卷积解码器，不经过 Gaussian 渲染。
+2. **随机动力学**：循环单元根据上一随机状态和 `[a/5, yaw_rate, dt, speed/20]` 更新确定性状态；先验预测随机状态分布，训练时后验额外读取对应观测。历史过滤使用严格位于观测区间内的动作、时间间隔和速度，未来递推只接受给定运动条件。
+3. **联合解码**：拼接确定性与随机状态，经投影后预测 Gaussian 属性及自车运动残差；RGB 空间分支同时读取最后两张观测图像，预测相对末帧的二维采样位移和外观残差。几何分支包含解析运动先验，RGB 不经过 Gaussian 渲染。
 4. **开环预测**：测试时仅使用历史观测和给定未来运动条件，未来状态全部从先验采样，不读取未来真实图像或几何。
 
 ```text
 L_reconstruction = L_rgb + 2 L_geometry + 0.2 L_attributes + 0.05 L_mask + 0.1 L_ego
-L_total = L_reconstruction + 0.1 L_balanced_KL
+L_total = L_reconstruction_posterior + L_reconstruction_prior
+          + 2 (MSE_rgb_posterior + MSE_rgb_prior) + 0.01 L_balanced_KL
+          + 0.05 (L_flow_posterior + L_flow_prior)
 ```
+
+空间解码器采用 22→32→48→64 通道编码、两次上采样，输出有界位移（水平 ±24、垂直 ±8 像素）和最多 0.1 的颜色修正。直接监督先验开环路径；每步从最后观测图像采样，减少递归模糊。位移场加入一阶/二阶平滑和局部 Jacobian 防折叠罚项。它仍不能保证正确生成新出现的内容。
 
 默认训练配置为确定性隐藏维度 256、随机维度 64、历史 4 帧、未来 8 帧。KL balance 默认为 0.8，free nats 为 1。图像分辨率为 32×96，64 个几何槽位不代表持久物体身份。详细训练契约与限制见 [RSSM 技术说明](docs/RSSM.md)。
 
@@ -174,21 +178,22 @@ python -m drive_gaussian_world prepare --raw data/kitti_driving/raw \
 ### 训练世界模型
 
 ```bash
-python -m drive_gaussian_world train \
+CUDA_VISIBLE_DEVICES=0 python -m drive_gaussian_world train \
   --dataset data/processed/kitti_driving_dggt_full --output runs/world_model \
-  --device cuda:0 --precision fp16 \
-  --steps 20000 --batch-size 8 --history 4 --horizon 8 --hidden 256 \
-  --model-options '{"stochastic":64}'
+  --device cuda:0 --precision fp32 \
+  --steps 6000 --batch-size 16 --history 4 --horizon 8 --hidden 256 \
+  --val-every 200 --patience 8 --min-delta 0.0005 --max-seconds 3600 \
+  --model-options '{"stochastic":64,"decoder":"spatial","open_loop_weight":1,"rgb_weight":2,"kl_weight":0.01,"flow_weight":0.05}'
 ```
 
-默认设备为 `cuda`；可指定 `cuda:N`，或使用 `--device auto` 自动选择设备。没有可用 CUDA 时，默认路径明确报错；本地调试可显式传入 `--device cpu --precision fp32`。FP16 使用梯度缩放，BF16 需硬件支持；显存占用取决于 DGGT 分辨率、历史长度和训练批大小。
+默认设备为 `cuda`；训练通过 `CUDA_VISIBLE_DEVICES` 选择一张物理卡，进程内使用 `cuda:0`，也可用 `--device auto` 自动选择设备。没有可用 CUDA 时，默认路径明确报错；本地调试可显式传入 `--device cpu --precision fp32`。FP16 使用梯度缩放，BF16 需硬件支持；显存占用取决于 DGGT 分辨率、历史长度和训练批大小。
 
 ### 有预算的训练与恢复
 
 训练可配置 `--val-every 200 --patience 10 --max-seconds 18000`，验证集连续无明显改善时提前停止。`best.pt` 只按验证重建损失选择；`last.pt` 保存模型、优化器、精度缩放器、随机数及采样器状态，支持同配置追加 `--resume` 恢复。训练窗口按固定种子的有放回方式采样。创建输出目录中的 `STOP` 文件可在当前更新后保存断点并退出，恢复前移除该文件。时间预算按累计训练耗时计，不因重启重置。
 
 ```bash
-# 全量第一阶段协议，最多一张 GPU；检查并锁定同一实验，防止重复启动。
+# 旧版全量基线复现（legacy 解码器），最多一张 GPU；锁定实验防止重复启动。
 CUDA_VISIBLE_DEVICES=0 PYTHONPATH=. python scripts/run_phase1.py
 # 仅对未完成、已保存断点的同一实验恢复：
 CUDA_VISIBLE_DEVICES=0 PYTHONPATH=. python scripts/run_phase1.py --resume
@@ -198,16 +203,25 @@ CUDA_VISIBLE_DEVICES=0 PYTHONPATH=. python scripts/run_phase1.py --resume
 
 第一轮全量基线已完成，报告与实验文件见 [第一阶段结果](docs/PHASE1_RESULTS.md)。训练在第 7,400 步验证早停，最佳检查点为第 5,400 步；测试 RGB PSNR 与保持末帧几乎一致，尚未体现视觉预测优势。几何距离仅对 DGGT 伪标签评价，不能宣称真实三维重建精度提升。
 
+空间版本已完成单卡短期预测验证：完整验证集先验均值 PSNR **17.18 dB**，末帧保持 **14.29 dB**；RGB L1 降低约 **25%**。平滑版本将局部折叠比例从约 5.21% 降至 0.10%，但车辆边缘与遮挡仍有失真，自车轨迹未超过解析基线。完整结果、动图与复现方法见 [空间 RSSM 结果](docs/SPATIAL_RESULTS.md)。此前测试日志已用于诊断，因此后续在这些日志上的结果只作为已知日志诊断；新的盲测与跨数据集评价需使用后续独立数据。
+
+```bash
+# 推荐：有文件锁、预算、恢复、完整验证诊断和固定规则动图的空间实验。
+CUDA_VISIBLE_DEVICES=0 PYTHONPATH=. python scripts/run_spatial.py
+# 中断并保存 last.pt 后，移除 STOP 文件，使用相同配置恢复：
+CUDA_VISIBLE_DEVICES=0 PYTHONPATH=. python scripts/run_spatial.py --resume
+```
+
 ### RSSM 配置
 
 ```bash
 CUDA_VISIBLE_DEVICES=0 python -m drive_gaussian_world train \
   --dataset data/processed/kitti_driving_dggt_full --output runs/rssm \
   --hidden 256 --history 4 --horizon 8 --batch-size 8 \
-  --model-options '{"stochastic":64,"kl_weight":0.1}' --device cuda:0
+  --model-options '{"stochastic":64,"decoder":"spatial","open_loop_weight":1,"rgb_weight":2,"kl_weight":0.01,"flow_weight":0.05}' --device cuda:0
 ```
 
-工程只提供 RSSM 世界模型。`--backend rssm` 保留用于检查点和配置显式标记；旧的其他架构检查点不再支持。RSSM 配置位于 `configs/default.json`。评估添加 `--samples 5 --seed 42` 可输出平均样本 ADE、best-of-K ADE 和轨迹离散度。
+工程只提供 RSSM 世界模型。`--backend rssm` 保留用于检查点和配置显式标记；旧的其他架构检查点不再支持。空间 RSSM 配置位于 `configs/default.json`，历史对照配置为 `configs/rssm_legacy_baseline.json`。显式传入 `--model-options` 会替换整组默认选项，使用空间版本时请保留上述完整参数。评估添加 `--samples 5 --seed 42` 可输出平均样本 ADE、best-of-K ADE 和轨迹离散度。
 
 ### 评估与消融
 
@@ -225,6 +239,18 @@ python -m drive_gaussian_world experiments \
 实验包括完整模型、RGB-only、移除动作条件及 stereo 表征对照；基线包括末帧保持、解析刚体运动和匀速运动。输出 RGB L1/PSNR、自车 ADE/FDE、Gaussian 集合距离和有效采样 mask IoU。
 
 **条件协议**：当前动作是由 OXTS 差分得到的 `[acceleration, yaw_rate]` 运动代理，不是实测油门/方向盘命令。`learned_logged_motion` 提供未来日志运动作为条件；`learned_current_motion` 不提供未来运动标签。Gaussian 指标主要针对前端伪标签，不能替代独立真实几何评估。RSSM 先导结果见 [实验记录](docs/RESULTS.md)，并非 GPU 大规模训练结果或基准性能承诺。
+
+新模型的完整验证诊断和固定规则动图可分别运行：
+
+```bash
+CUDA_VISIBLE_DEVICES=0 PYTHONPATH=. python scripts/diagnose_prediction.py \
+  --dataset data/processed/kitti_driving_dggt_full --checkpoint runs/world_model/best.pt \
+  --output runs/world_model/validation_diagnosis.json
+CUDA_VISIBLE_DEVICES=0 PYTHONPATH=. python scripts/visualize_predictions.py \
+  --checkpoint runs/world_model/best.pt --split val --output runs/world_model/visualizations
+```
+
+两个命令与训练串行执行。动图每条日志固定取中间窗口，不按预测质量挑选；偏航率扰动列没有反事实真值，仅用于检查动作响应。
 
 ### 可视化与推理服务
 

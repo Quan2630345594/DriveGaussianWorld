@@ -1,0 +1,11 @@
+{
+  "base_commit": "d364902",
+  "note": "Hashes of final committed reproduction source. Training was executed in the repair worktree.",
+  "files": {
+    "drive_gaussian_world/models/rssm.py": "71413909cc9c784b5b139829a05a02b8a562e0d8d3a22ee991abaed39e58a6ff",
+    "drive_gaussian_world/models/spatial.py": "c15fe154191d4302f6ee6f33869052c301f15d55355c676686ddc6c6829fba4a",
+    "drive_gaussian_world/models/world.py": "31009e8cdf9573b725d27b064735b1e14ee3e0f208f1db66e8e004f71b6a8ec1",
+    "drive_gaussian_world/data/windows.py": "5391b67a86130c66a829927b6443469529aa13c24c6cb79573842c8c027eadc6",
+    "drive_gaussian_world/train.py": "73eedb77198f06097b1367134110b17b3787c8ed2381fec52f9d3d27292171f6"
+  }
+}

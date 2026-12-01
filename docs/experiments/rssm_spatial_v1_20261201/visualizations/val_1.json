@@ -1,0 +1,8 @@
+{
+  "scene_id": "2011_09_26_drive_0056_sync",
+  "anchor": 144,
+  "window_index": 274,
+  "selection": "middle window of log, fixed rule",
+  "mode": "prior mean diagnostic",
+  "yaw_perturbation": 0.3
+}
