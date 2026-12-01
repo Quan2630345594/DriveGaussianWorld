@@ -1,0 +1,53 @@
+{
+  "dataset_sha256": "530ace9e649006e9679d5fe6a64b7aaf4e06fc72efc190e5baa992c791472bc5",
+  "splits": {
+    "train": {
+      "logs": 16,
+      "scene_ids": [
+        "2011_09_26_drive_0005_sync",
+        "2011_09_26_drive_0011_sync",
+        "2011_09_26_drive_0015_sync",
+        "2011_09_26_drive_0027_sync",
+        "2011_09_26_drive_0028_sync",
+        "2011_09_26_drive_0029_sync",
+        "2011_09_26_drive_0032_sync",
+        "2011_09_26_drive_0051_sync",
+        "2011_09_26_drive_0061_sync",
+        "2011_09_26_drive_0064_sync",
+        "2011_09_26_drive_0070_sync",
+        "2011_09_26_drive_0084_sync",
+        "2011_09_26_drive_0091_sync",
+        "2011_09_26_drive_0093_sync",
+        "2011_09_26_drive_0101_sync",
+        "2011_09_26_drive_0104_sync"
+      ],
+      "windows": 6481,
+      "frames": 6657,
+      "dt_mean_s": 0.10347901284694672,
+      "nominal_prediction_s": 0.8278321027755737
+    },
+    "val": {
+      "logs": 2,
+      "scene_ids": [
+        "2011_09_26_drive_0013_sync",
+        "2011_09_26_drive_0056_sync"
+      ],
+      "windows": 416,
+      "frames": 438,
+      "dt_mean_s": 0.10342155396938324,
+      "nominal_prediction_s": 0.8273724317550659
+    },
+    "test": {
+      "logs": 2,
+      "scene_ids": [
+        "2011_09_26_drive_0059_sync",
+        "2011_09_26_drive_0009_sync"
+      ],
+      "windows": 798,
+      "frames": 820,
+      "dt_mean_s": 0.10351292788982391,
+      "nominal_prediction_s": 0.8281034231185913
+    }
+  },
+  "policy": "Whole logs, fixed existing split; no held-out tuning"
+}

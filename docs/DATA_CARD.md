@@ -28,7 +28,7 @@ The expanded collection completed and passed raw-source validation on 2026-10-21
 
 The official `0009` source ZIP contains no LiDAR scans for image IDs **177, 178, 179, 180**. The downloaded point-cloud list matches the source archive exactly; camera/OXTS frames remain available. Independent geometry evaluation must use the recorded LiDAR availability rather than inventing point clouds or treating the absence as a transfer failure.
 
-Validation checks complete RGB/OXTS frame IDs, LiDAR source-member availability, increasing camera/OXTS timestamps and alignment within 50 ms, finite OXTS, whole-log mean motion above 1 m/s, PNG signatures/dimensions and XYZI record sizes. It does not run scene reconstruction or train a model. Full raw verification is recorded locally in `data/kitti_driving/raw_validation.json`; per-member CRC32/SHA256 and source archive hashes are in `collection.json`. The full collection now has a verified causal DGGT cache; it has not been used for a new full-dataset model-training performance claim.
+Validation checks complete RGB/OXTS frame IDs, LiDAR source-member availability, increasing camera/OXTS timestamps and alignment within 50 ms, finite OXTS, whole-log mean motion above 1 m/s, PNG signatures/dimensions and XYZI record sizes. It does not run scene reconstruction or train a model. Full raw verification is recorded locally in `data/kitti_driving/raw_validation.json`; per-member CRC32/SHA256 and source archive hashes are in `collection.json`. The full collection now has a verified causal DGGT cache; it was subsequently used for the first single-seed RSSM baseline, documented in [Phase 1 results](PHASE1_RESULTS.md); these are not benchmark or cross-dataset performance claims.
 
 ## Completed causal DGGT cache
 

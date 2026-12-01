@@ -1,0 +1,25 @@
+{
+  "status": "COMPLETED",
+  "stop_reason": "validation_plateau",
+  "device": "cuda:0",
+  "seed": 42,
+  "precision": "fp32",
+  "backend": "rssm",
+  "model_options": {
+    "stochastic": 64
+  },
+  "steps": 7400,
+  "train_windows": 6481,
+  "val_windows": 416,
+  "parameters": 1054495,
+  "best_val_loss": 0.25070417615083546,
+  "wall_seconds": 430.305910406998,
+  "peak_cuda_allocated_bytes": 159723008,
+  "peak_cuda_reserved_bytes": 178257920,
+  "checkpoint_sha256": "50708850a4b20f197122f93149668bd5fa91815fed4c29bc61c2663c3dacc6f9",
+  "torch": "2.4.1+cu124",
+  "python": "3.10.22",
+  "geometry_sources": [
+    "dggt"
+  ]
+}

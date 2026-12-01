@@ -183,6 +183,21 @@ python -m drive_gaussian_world train \
 
 默认设备为 `cuda`；可指定 `cuda:N`，或使用 `--device auto` 自动选择设备。没有可用 CUDA 时，默认路径明确报错；本地调试可显式传入 `--device cpu --precision fp32`。FP16 使用梯度缩放，BF16 需硬件支持；显存占用取决于 DGGT 分辨率、历史长度和训练批大小。
 
+### 有预算的训练与恢复
+
+训练可配置 `--val-every 200 --patience 10 --max-seconds 18000`，验证集连续无明显改善时提前停止。`best.pt` 只按验证重建损失选择；`last.pt` 保存模型、优化器、精度缩放器、随机数及采样器状态，支持同配置追加 `--resume` 恢复。训练窗口按固定种子的有放回方式采样。创建输出目录中的 `STOP` 文件可在当前更新后保存断点并退出，恢复前移除该文件。时间预算按累计训练耗时计，不因重启重置。
+
+```bash
+# 全量第一阶段协议，最多一张 GPU；检查并锁定同一实验，防止重复启动。
+CUDA_VISIBLE_DEVICES=0 PYTHONPATH=. python scripts/run_phase1.py
+# 仅对未完成、已保存断点的同一实验恢复：
+CUDA_VISIBLE_DEVICES=0 PYTHONPATH=. python scripts/run_phase1.py --resume
+```
+
+进程默认以 15% 单卡显存作为 PyTorch 分配器上限；该值不是显存预留。训练日志包含验证曲线、梯度范数和峰值分配显存。正式测试在验证选择完成后执行，禁止据测试结果反复调参。第一阶段固定预测 8 步，在全量 stride 1 缓存上约为 0.83 秒。
+
+第一轮全量基线已完成，报告与实验文件见 [第一阶段结果](docs/PHASE1_RESULTS.md)。训练在第 7,400 步验证早停，最佳检查点为第 5,400 步；测试 RGB PSNR 与保持末帧几乎一致，尚未体现视觉预测优势。几何距离仅对 DGGT 伪标签评价，不能宣称真实三维重建精度提升。
+
 ### RSSM 配置
 
 ```bash

@@ -1,4 +1,8 @@
-# RSSM Pilot Results
+# RSSM Experiments
+
+The first full-cache baseline completed on 2026-12-01. See [full training and held-out results](PHASE1_RESULTS.md) and the [experiment record](experiments/rssm_phase1_20261201/).
+
+## Earlier pilot
 
 On 2026-11-24, a single-GPU RSSM pilot used the existing causal DGGT cache: KITTI drives 0005 / 0013 / 0009 for train / validation / test respectively. Each log contained 32 sampled frames and 21 overlapping windows with history 4 and horizon 8. This is a small engineering pilot, not the expanded 20-log dataset or a cross-dataset experiment.
 

@@ -1,0 +1,10 @@
+{
+  "status": "COMPLETED",
+  "best_step": 5400,
+  "physical_gpu": "0",
+  "test_scenes": [
+    "2011_09_26_drive_0059_sync",
+    "2011_09_26_drive_0009_sync"
+  ],
+  "prediction_seconds": 0.8275512456893921
+}

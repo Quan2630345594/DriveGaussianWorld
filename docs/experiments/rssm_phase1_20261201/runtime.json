@@ -1,0 +1,11 @@
+{
+  "python": "3.10.22",
+  "torch": "2.4.1+cu124",
+  "cuda_build": "12.4",
+  "numpy": "1.26.4",
+  "train_source_sha256": "6f1c2fb8779ac437a02b7240abce28980eea766e3484f02f545aa578313242a8",
+  "rssm_source_sha256": "a9c97c08a004794c4930d819226baaced4f01a332917285be17345a4437eb693",
+  "world_source_sha256": "8af5dd8976f3a9d5bc6a117c01b711509a558a9101c50f8e5115cc3ae6445c7e",
+  "gpu_visibility": "0",
+  "max_simultaneous_gpus": 1
+}
