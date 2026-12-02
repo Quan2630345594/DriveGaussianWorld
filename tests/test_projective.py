@@ -1,4 +1,5 @@
 import torch
+import pytest
 from torch.utils.data import default_collate
 from drive_gaussian_world.models.projective import depth_and_intrinsics,project_image
 from drive_gaussian_world.models.rssm import RSSMWorldModel
@@ -13,13 +14,14 @@ def plane_tokens():
     return tokens,torch.ones(1,64,dtype=torch.bool)
 
 
-def test_ray_fit_and_identity_projection():
+@pytest.mark.parametrize('samples',[1,3])
+def test_ray_fit_and_identity_projection(samples):
     tokens,mask=plane_tokens();depth,k,valid=depth_and_intrinsics(tokens,mask,32,96)
     torch.testing.assert_close(k,torch.tensor([[.6,2.,.5,.5]]))
     torch.testing.assert_close(depth,torch.full_like(depth,20.))
     assert valid.all()
     image=torch.rand(1,3,32,96)
-    result,support=project_image(image,tokens,mask,torch.zeros(1,3))
+    result,support=project_image(image,tokens,mask,torch.zeros(1,3),samples=samples)
     torch.testing.assert_close(image,result,atol=2e-5,rtol=2e-5)
     assert support.min()==1
     _,none=project_image(image,tokens,torch.zeros_like(mask),torch.zeros(1,3))

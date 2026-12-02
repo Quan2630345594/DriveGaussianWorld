@@ -32,16 +32,20 @@ def depth_and_intrinsics(tokens,mask,height,width):
     return depth,torch.stack([fx,fy,cx,cy],-1),support
 
 
-def project_image(anchor,tokens,mask,pose):
+def project_image(anchor,tokens,mask,pose,samples=1):
     """Forward bilinear splat with a sparse z-buffer and explicit missing support.
 
     pose is cumulative [forward,left,yaw] in the anchor vehicle frame. Assumes
     camera/vehicle axes coincide up to optical right/down/forward convention.
     """
-    b,_,h,w=anchor.shape;depth,intrinsic,valid=depth_and_intrinsics(tokens,mask,h,w)
+    b,_,h,w=anchor.shape
+    if samples not in (1,2,3,4):raise ValueError('projection samples must be 1..4')
+    source=F.interpolate(anchor,scale_factor=samples,mode='nearest') if samples>1 else anchor
+    sh,sw=source.shape[-2:]
+    depth,intrinsic,valid=depth_and_intrinsics(tokens,mask,sh,sw)
     fx,fy,cx,cy=[v[:,None] for v in intrinsic.unbind(-1)]
-    yy,xx=torch.meshgrid(torch.arange(h,device=anchor.device),torch.arange(w,device=anchor.device),indexing='ij')
-    u=(xx.flatten()[None]+.5)/w;v=(yy.flatten()[None]+.5)/h
+    yy,xx=torch.meshgrid(torch.arange(sh,device=anchor.device),torch.arange(sw,device=anchor.device),indexing='ij')
+    u=(xx.flatten()[None]+.5)/sw;v=(yy.flatten()[None]+.5)/sh
     z=depth.flatten(1);x=(u-cx)/fx*z;y=(v-cy)/fy*z
     forward,left,yaw=[a[:,None] for a in pose.unbind(-1)]
     x=x+left;z=z-forward;c=yaw.cos();s=yaw.sin()
@@ -49,8 +53,13 @@ def project_image(anchor,tokens,mask,pose):
     projected_u=(fx*new_x/new_z.clamp_min(.1)+cx)*w-.5
     projected_v=(fy*y/new_z.clamp_min(.1)+cy)*h-.5
     x0=projected_u.floor();y0=projected_v.floor();rx=projected_u-x0;ry=projected_v-y0
+    neighbors=[(0,0,(1-rx)*(1-ry)),(1,0,rx*(1-ry)),(0,1,(1-rx)*ry),(1,1,rx*ry)]
+    if samples>1:
+        # Supersampled pixel footprints: nearest bins approximate area coverage
+        # without the fixed target-pixel kernel leaving magnification holes.
+        x0=projected_u.round();y0=projected_v.round();neighbors=[(0,0,torch.ones_like(rx))]
     indices=[];weights=[];depths=[]
-    for dx,dy,weight in [(0,0,(1-rx)*(1-ry)),(1,0,rx*(1-ry)),(0,1,(1-rx)*ry),(1,1,rx*ry)]:
+    for dx,dy,weight in neighbors:
         px=x0+dx;py=y0+dy
         good=valid.flatten(1)&(new_z>1)&(px>=0)&(px<w)&(py>=0)&(py<h)&(weight>1e-6)
         indices.append((py.clamp(0,h-1)*w+px.clamp(0,w-1)).long())
@@ -63,15 +72,16 @@ def project_image(anchor,tokens,mask,pose):
     normalization=anchor.new_zeros(b,1,h*w)
     normalization.scatter_add_(2,index[:,None],weight[:,None])
     color=anchor.new_zeros(b,3,h*w)
-    color.scatter_add_(2,index[:,None].expand(-1,3,-1),anchor.flatten(2).repeat(1,1,4)*weight[:,None])
+    color.scatter_add_(2,index[:,None].expand(-1,3,-1),source.flatten(2).repeat(1,1,len(neighbors))*weight[:,None])
     color=color/normalization.clamp_min(1e-6)
     support=(normalization>1e-5).to(anchor.dtype)
     return color.reshape(b,3,h,w),support.reshape(b,1,h,w)
 
 
 class ProjectiveDecoder(nn.Module):
-    def __init__(self,hidden):
+    def __init__(self,hidden,projection_samples=1):
         super().__init__()
+        self.projection_samples=projection_samples
         self.condition=nn.Sequential(nn.Linear(hidden+4,32),nn.SiLU(),nn.Linear(32,16))
         self.full=nn.Sequential(nn.Conv2d(43,32,3,1,1),nn.SiLU(),nn.Conv2d(32,32,3,1,1),nn.SiLU())
         self.down=nn.Sequential(nn.Conv2d(32,48,3,2,1),nn.SiLU(),nn.Conv2d(48,64,3,2,1),nn.SiLU())
@@ -81,7 +91,7 @@ class ProjectiveDecoder(nn.Module):
     def forward(self,feature,previous,anchor,motion,tokens,mask,pose):
         b,_,h,w=anchor.shape
         # Geometry inputs and given motion are observations/conditions, no trainable rendering parameters.
-        with torch.no_grad():render,support=project_image(anchor.float(),tokens.float(),mask,pose.float())
+        with torch.no_grad():render,support=project_image(anchor.float(),tokens.float(),mask,pose.float(),self.projection_samples)
         condition=self.condition(torch.cat([feature,motion],-1))[:,:,None,None].expand(-1,-1,h,w)
         valid=mask.to(tokens.dtype)
         geom=torch.cat([tokens*valid[:,:,None],valid[:,:,None]],-1).transpose(1,2).reshape(b,17,4,16)
