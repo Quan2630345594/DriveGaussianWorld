@@ -18,10 +18,10 @@
     "selection": "All steps of every fixed-middle-window visualization; no ranking or filtering.",
     "inputs": [
       {
-        "path": "runs/phase2_clean_v2_s42/visualizations/val_0.gif",
-        "sha256": "c18fddfcaf0aa271618de333337638bb8984572469a5ef03d43fca9c8ca72909",
-        "checkpoint_sha256": null,
-        "checkpoint_provenance": "legacy visualization did not record checkpoint hash"
+        "path": "runs/phase2_clean_v2_s42/visualizations_verified/val_0.gif",
+        "sha256": "72c43132af33a53ed7ee7b0edc159f5890c69c55c848c101fca6da657dec58dc",
+        "checkpoint_sha256": "be489e89ea1e484fc6b777b1ba91fc6869e8c839f036fe77a27887c82cf31ad0",
+        "checkpoint_provenance": "source visualization metadata"
       },
       {
         "path": "runs/phase2_projective_area3_20261203/projective/visualizations/val_0.gif",
@@ -56,10 +56,10 @@
     "selection": "All steps of every fixed-middle-window visualization; no ranking or filtering.",
     "inputs": [
       {
-        "path": "runs/phase2_clean_v2_s42/visualizations/val_1.gif",
-        "sha256": "bc96d91ff235fd7030be5dc182eea0bc8feb5fc0b72ab2cf50687aecdcd994e7",
-        "checkpoint_sha256": null,
-        "checkpoint_provenance": "legacy visualization did not record checkpoint hash"
+        "path": "runs/phase2_clean_v2_s42/visualizations_verified/val_1.gif",
+        "sha256": "9906204d1b2042d46d7a5efbcdefce948f0db83f27f7b77238afb2f8c15baeb8",
+        "checkpoint_sha256": "be489e89ea1e484fc6b777b1ba91fc6869e8c839f036fe77a27887c82cf31ad0",
+        "checkpoint_provenance": "source visualization metadata"
       },
       {
         "path": "runs/phase2_projective_area3_20261203/projective/visualizations/val_1.gif",
