@@ -1,3 +1,11 @@
+# RESUMED 2026-12-03 — bounded consistent rasterization trial
+
+Quota reset confirmed (2% used); no duplicate project processes, GPU5 idle. Local HEAD f1ac246, latest push still pending. Old summaries below are historical.
+
+Reviewed train1/eval3 validation: PSNR17.8370, L1.084725, mean-prior gradienterror.064698, both logs better than cleanV2. Fixed previews still have holes and foreground distortions: not accepted. Identified additional premultiplied-color bug: sampling zero-filled render then multiplying sampled visibility attenuated boundaries twice. New opt-in normalize_visibility recovers visible color before blending; defaults preserve existing checkpoint predictions. A constant-color fractional-support regression test checks it.
+
+Preregistered configs/phase2_projective_area3_protocol.json: new output runs/phase2_projective_area3_20261203, same bounded6000-step budget, seed42, samples3 and normalize_visibility true in BOTH train/eval. Main stage only first; inspect old-val artifacts before matched ablations. No independent log scores. All project GPU work serial on GPU5. Root old-study STOP retained; do not resume obsolete partial ablations. Preserve server staged D LICENSE/A output/.gitkeep.
+
 # PAUSED FOR CODEX QUOTA — not complete
 
 Latest update: usage97%, resets2026-12-03 02:16 CST. User explicitly requested pause at5h allowance and automatic continuation after reset. Heartbeat rssm stays ACTIVE. On wake, read usage first; if still exhausted, do not launch GPU work. No reset credits. After quota recovery, continue the pending research below. There are currently NO project GPU jobs running.

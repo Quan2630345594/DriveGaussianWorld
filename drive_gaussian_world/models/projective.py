@@ -79,9 +79,10 @@ def project_image(anchor,tokens,mask,pose,samples=1):
 
 
 class ProjectiveDecoder(nn.Module):
-    def __init__(self,hidden,projection_samples=1):
+    def __init__(self,hidden,projection_samples=1,normalize_visibility=False):
         super().__init__()
         self.projection_samples=projection_samples
+        self.normalize_visibility=normalize_visibility
         self.condition=nn.Sequential(nn.Linear(hidden+4,32),nn.SiLU(),nn.Linear(32,16))
         self.full=nn.Sequential(nn.Conv2d(43,32,3,1,1),nn.SiLU(),nn.Conv2d(32,32,3,1,1),nn.SiLU())
         self.down=nn.Sequential(nn.Conv2d(32,48,3,2,1),nn.SiLU(),nn.Conv2d(48,64,3,2,1),nn.SiLU())
@@ -110,6 +111,10 @@ class ProjectiveDecoder(nn.Module):
         prior_rgb=support*render+(1-support)*anchor
         corrected=F.grid_sample(render,grid,padding_mode='zeros',align_corners=True)
         visibility=F.grid_sample(support,grid,padding_mode='zeros',align_corners=True).clamp(0,1)
+        if self.normalize_visibility:
+            # Sampling zero-filled holes produces premultiplied colors. Recover
+            # visible color before blending once with the missing-region fill.
+            corrected=corrected/visibility.clamp_min(1e-6)
         visible_rgb=(corrected+.1*raw[:,2:5].tanh()).clamp(0,1)
         fill=raw[:,2:5].sigmoid()
         rgb=visibility*visible_rgb+(1-visibility)*fill

@@ -23,7 +23,7 @@ def image_gradient_loss(prediction,target):
 
 class RSSMWorldModel(SceneDecoder):
     def __init__(self,hidden=96,use_geometry=True,stochastic=32,kl_weight=0.1,
-                 kl_balance=0.8,free_nats=1.0,decoder='legacy',open_loop_weight=0.,rgb_weight=0.,flow_weight=0.,ego_mode='residual',appearance_scale=1.,gradient_weight=0.,projection_samples=1):
+                 kl_balance=0.8,free_nats=1.0,decoder='legacy',open_loop_weight=0.,rgb_weight=0.,flow_weight=0.,ego_mode='residual',appearance_scale=1.,gradient_weight=0.,projection_samples=1,normalize_visibility=False):
         super().__init__(hidden,use_geometry)
         if ego_mode not in ('residual','analytic'):raise ValueError('invalid ego mode')
         self.ego_mode=ego_mode
@@ -39,7 +39,7 @@ class RSSMWorldModel(SceneDecoder):
             from .spatial import SpatialDecoder,MultiscaleDecoder
             if decoder=='projective':
                 from .projective import ProjectiveDecoder
-                self.spatial_decoder=ProjectiveDecoder(hidden,projection_samples)
+                self.spatial_decoder=ProjectiveDecoder(hidden,projection_samples,normalize_visibility)
             else:
                 self.spatial_decoder=MultiscaleDecoder(hidden,appearance_scale) if decoder=='multiscale' else SpatialDecoder(hidden)
             del self.image_decoder

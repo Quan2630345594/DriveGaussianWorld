@@ -64,3 +64,17 @@ def test_no_geometry_keeps_learned_residual_warp_active():
     target=torch.roll(image,1,-1)
     (prediction-target).square().mean().backward()
     assert head.refine[-1].weight.grad[:2].abs().sum()>0
+
+
+def test_visibility_blend_does_not_double_attenuate(monkeypatch):
+    import drive_gaussian_world.models.projective as module
+    image=torch.ones(1,3,32,96)
+    support=torch.ones(1,1,32,96);support[:,:,:,48:]=0
+    monkeypatch.setattr(module,'project_image',lambda *a,**k:(image*support,support))
+    head=module.ProjectiveDecoder(32,normalize_visibility=True)
+    with torch.no_grad():
+        head.refine[-1].bias[0]=torch.atanh(torch.tensor(.5/4))
+    _,_,color,visibility,_=head(torch.zeros(1,32),image,image,torch.zeros(1,4),torch.zeros(1,64,16),torch.ones(1,64),torch.zeros(1,3))
+    boundary=(visibility>0.01)&(visibility<.99)
+    assert boundary.any()
+    torch.testing.assert_close(color[boundary.expand_as(color)],torch.ones_like(color[boundary.expand_as(color)]))
