@@ -41,7 +41,11 @@ def diagnose(checkpoint,output,device='cuda:0'):
             interventions={'full':prediction,'geometry_zero':infer(zero_geom,used,dt),
                 'geometry_shuffled':infer(shuffled,used,dt),'future_motion_zero':infer(o,torch.zeros_like(a),dt),
                 'future_motion_shuffled':infer(o,donor['condition']['actions'],dt),'persistence':baseline(batch)}
-            if 'flow' in prediction:
+            if 'projective_prior_rgb' in prediction:
+                interventions['projective_prior']={**baseline(batch,'action_warp'),'rgb':prediction['projective_prior_rgb']}
+            if 'warp_rgb' in prediction:
+                interventions['warp_only']={**prediction,'rgb':prediction['warp_rgb']}
+            elif 'flow' in prediction:
                 flow=prediction['flow'];b,t,_,h,w=flow.shape
                 yy,xx=torch.meshgrid(torch.arange(h,device=selected),torch.arange(w,device=selected),indexing='ij')
                 grid=torch.stack([2*(xx+flow[:,:,0])/(w-1)-1,2*(yy+flow[:,:,1])/(h-1)-1],-1).reshape(b*t,h,w,2)
@@ -85,7 +89,7 @@ def diagnose(checkpoint,output,device='cuda:0'):
     for name,low,high in [('yaw_0_002',0,.02),('yaw_002_01',.02,.1),('yaw_01_plus',.1,float('inf'))]:
         strata[name]=aggregate([r for r in rows if low<=r['mean_abs_yaw_rate']<high])
     report={'checkpoint':str(checkpoint),'checkpoint_sha256':sha256(checkpoint),'training_dataset_sha256':saved['dataset_sha256'],
-        'split':'val','strata':strata,'windows':rows,
+        'split':'val','decoder':model.decoder_kind,'flow_interpretation':'residual on projective render' if model.decoder_kind=='projective' else 'inverse anchor sampling','strata':strata,'windows':rows,
         'caveats':['Input interventions and removing appearance at inference are dependency diagnostics, not retrained ablations.',
         'Central region is not an object mask. Motion labels are future scenario conditions, not issued controls.',
         'Five-sample variation is not evidence of calibrated multimodal futures.',

@@ -31,13 +31,17 @@ class RSSMWorldModel(SceneDecoder):
         self.gradient_weight=gradient_weight
         if stochastic<1 or kl_weight<0 or not 0<=kl_balance<=1 or free_nats<0:
             raise ValueError('invalid RSSM configuration')
-        if decoder not in ('legacy','spatial','multiscale') or open_loop_weight<0 or rgb_weight<0 or flow_weight<0:raise ValueError('invalid decoder/loss options')
+        if decoder not in ('legacy','spatial','multiscale','projective') or open_loop_weight<0 or rgb_weight<0 or flow_weight<0:raise ValueError('invalid decoder/loss options')
         if flow_weight and decoder=='legacy':raise ValueError('flow regularization requires spatial decoder')
         self.flow_weight=flow_weight
         self.decoder_kind=decoder;self.open_loop_weight=open_loop_weight;self.rgb_weight=rgb_weight
         if decoder!='legacy':
             from .spatial import SpatialDecoder,MultiscaleDecoder
-            self.spatial_decoder=MultiscaleDecoder(hidden,appearance_scale) if decoder=='multiscale' else SpatialDecoder(hidden)
+            if decoder=='projective':
+                from .projective import ProjectiveDecoder
+                self.spatial_decoder=ProjectiveDecoder(hidden)
+            else:
+                self.spatial_decoder=MultiscaleDecoder(hidden,appearance_scale) if decoder=='multiscale' else SpatialDecoder(hidden)
             del self.image_decoder
             nn.init.zeros_(self.ego_decoder[-1].weight);nn.init.zeros_(self.ego_decoder[-1].bias)
         self.stochastic=stochastic;self.kl_weight=kl_weight
@@ -83,7 +87,7 @@ class RSSMWorldModel(SceneDecoder):
     def _roll(self,state,actions,dt,*,sample=True,generator=None,target=None):
         self.validate_condition(actions,dt)
         h=state['hidden'];z=state['stochastic'];image=state['rgb'];tokens=state['tokens'];speed=state['speed']
-        frames=[];kls=[];flows=[];motion=h.new_zeros(h.shape[0],4)
+        frames=[];kls=[];flows=[];renders=[];supports=[];priors_rgb=[];pose=h.new_zeros(h.shape[0],3);motion=h.new_zeros(h.shape[0],4)
         for i in range(actions.shape[1]):
             a=actions[:,i];delta=dt[:,i]
             h=self.dynamics(torch.cat([z.to(h.dtype),control(a,delta,speed)],-1),h)
@@ -98,7 +102,14 @@ class RSSMWorldModel(SceneDecoder):
             feature=self.feature(torch.cat([h,z.to(h.dtype)],-1))
             if self.decoder_kind!='legacy':
                 motion=motion+torch.stack([speed*delta/10,a[:,0]*delta/5,a[:,1]*delta,delta],-1)
-                if self.decoder_kind=='multiscale':
+                if self.decoder_kind=='projective':
+                    from .world import warp_gaussians
+                    _,_,step=warp_gaussians(state['tokens'],speed,a,delta)
+                    yaw=pose[:,2]
+                    pose=pose+torch.stack([yaw.cos()*step[:,0]-yaw.sin()*step[:,1],yaw.sin()*step[:,0]+yaw.cos()*step[:,1],step[:,2]],-1)
+                    image,flow,render,support,prior_rgb=self.spatial_decoder(feature,state['previous'],state['anchor'],motion,state['tokens'],state['mask'],pose)
+                    renders.append(render);supports.append(support);priors_rgb.append(prior_rgb)
+                elif self.decoder_kind=='multiscale':
                     image,flow=self.spatial_decoder(feature,state['previous'],state['anchor'],motion,state['tokens'],state['mask'])
                 else:
                     image,flow=self.spatial_decoder(feature,state['previous'],state['anchor'],motion)
@@ -109,6 +120,10 @@ class RSSMWorldModel(SceneDecoder):
             frames.append((image,tokens,mask,ego))
         prediction=stack_predictions(frames)
         if flows:prediction['flow']=torch.stack(flows,1)
+        if renders:
+            prediction['warp_rgb']=torch.stack(renders,1)
+            prediction['render_support']=torch.stack(supports,1)
+            prediction['projective_prior_rgb']=torch.stack(priors_rgb,1)
         return prediction,kls
 
     def rollout(self,state,actions,dt,*,sample=True,generator=None):

@@ -55,7 +55,7 @@ def diagnose(dataset,checkpoint,output,device='cuda:0'):
                 rows.append(row)
     keys=[key for key in rows[0] if key!='scene_id']
     def aggregate(items):return {key:sum(row[key] for row in items)/len(items) for key in keys}
-    report=dict(split='val',windows=len(rows),checkpoint=str(checkpoint),checkpoint_sha256=sha256(checkpoint),dataset_sha256=ckpt['dataset_sha256'],metrics=aggregate(rows),
+    report=dict(decoder=model.decoder_kind,flow_interpretation='residual on projective render' if model.decoder_kind=='projective' else 'inverse anchor sampling',split='val',windows=len(rows),checkpoint=str(checkpoint),checkpoint_sha256=sha256(checkpoint),dataset_sha256=ckpt['dataset_sha256'],metrics=aggregate(rows),
         scenes={scene:aggregate([r for r in rows if r['scene_id']==scene]) for scene in sorted({r['scene_id'] for r in rows})},
         caveats=['Posterior reads future targets: diagnosis only, not deployable prediction.',
                  'Yaw perturbation tests sensitivity, not counterfactual accuracy.',

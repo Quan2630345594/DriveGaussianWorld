@@ -107,7 +107,10 @@ def evaluate(dataset,checkpoint,output,split='test',batch_size=4,threads=2,devic
             predictions={'learned_logged_motion':logged,'learned_current_motion':current,
                          'persistence':baseline(batch),'action_warp':baseline(batch,'action_warp'),
                          'constant_speed':baseline(available_now,'action_warp')}
+            if 'projective_prior_rgb' in logged:
+                predictions['projective_prior']={**baseline(batch,'action_warp'),'rgb':logged['projective_prior_rgb']}
             for name,pred in predictions.items():
+                results.setdefault(name,{})
                 for key,value in scores(pred,batch['target']).items():results[name].setdefault(key,[]).extend(value)
     summary={name:{k:float(np.mean(v)) for k,v in values.items()} for name,values in results.items()}
     report={'schema_version':2,'backend':cfg.get('backend','rssm'),'sampling':{'count':samples,'seed':seed,'model_options':cfg.get('model_options',{})},
@@ -118,7 +121,8 @@ def evaluate(dataset,checkpoint,output,split='test',batch_size=4,threads=2,devic
                         'learned_current_motion':'Zero acceleration/yaw condition; no future motion labels supplied.',
                         'action_warp':'Analytic ego and Gaussian rigid-motion baseline, supplied logged motion.',
                         'constant_speed':'No future action labels; zero acceleration/yaw analytic ego and geometry, last image.',
-                        'persistence':'Last image/surfaces; analytic ego using supplied logged motion.'},
+                        'persistence':'Last image/surfaces; analytic ego using supplied logged motion.',
+                        'projective_prior':'Static observed DGGT depth projection, persistence in uncovered pixels; analytic ego/Gaussian motion. No learned RGB repair.'},
         'limitations':['Held-out windows overlap and are correlated; see scene_ids for the evaluated drives.',
                       'Gaussian metrics compare DGGT/stereo pseudo-geometry, not independent 3D ground truth.',
                       'No closed-loop driving, occupancy truth, safety or benchmark claim.']}
