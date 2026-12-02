@@ -59,7 +59,8 @@ class SceneDecoder(nn.Module):
         quat=F.normalize(prior[:,:,10:14]+0.1*raw[:,:,10:14],dim=-1)
         dynamic=(prior[:,:,14:16]+0.1*torch.tanh(raw[:,:,14:16])).clamp(0,1)
         tokens=torch.cat([xyz,features,scales,quat,dynamic],-1)
-        ego=ego+torch.tanh(self.ego_decoder(h))*ego.new_tensor([1.,1.,0.1])
+        if getattr(self,'ego_mode','residual')=='residual':
+            ego=ego+torch.tanh(self.ego_decoder(h))*ego.new_tensor([1.,1.,0.1])
         return tokens,raw[:,:,16],ego,speed
 
 

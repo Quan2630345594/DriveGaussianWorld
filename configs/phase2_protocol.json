@@ -1,0 +1,22 @@
+{
+  "date":"2026-12-02",
+  "training_dataset":"data/processed/kitti_driving_dggt_quality_v1",
+  "known_validation_logs":["2011_09_26_drive_0013_sync","2011_09_26_drive_0056_sync"],
+  "untouched_evaluation_log":"2011_09_30_drive_0016_sync",
+  "physical_gpu":5,
+  "max_concurrent_gpu_jobs":1,
+  "model":{"hidden":256,"stochastic":64,"history":4,"horizon":8},
+  "budget":{"steps":6000,"batch_size":16,"seed":42,"lr":0.0003,"precision":"fp32","val_every":200,"patience":8,"min_delta":0.0005,"max_seconds":1800,"memory_fraction":0.15},
+  "comparisons":[
+    {"name":"clean_v2","decoder":"spatial","geometry":true,"future_motion":true,"purpose":"Quality-filtered data versus prior unchanged V2"},
+    {"name":"multiscale","decoder":"multiscale","geometry":true,"future_motion":true,"purpose":"Pyramid, spatial geometry and gated appearance repair versus V2; combined architecture change"},
+    {"name":"no_geometry","decoder":"multiscale","geometry":false,"future_motion":true,"purpose":"Retrained DGGT input ablation with identical head capacity"},
+    {"name":"no_future_motion","decoder":"multiscale","geometry":true,"future_motion":false,"purpose":"Future-motion conditioning ablation; history controls remain observed"}
+  ],
+  "adopt_multiscale_if":{"validation_mean_prior_psnr_gain_db_at_least":0.3,"both_logs_rgb_l1_improve":true,"image_gradient_error_lower":true,"fold_fraction_at_most":0.002,"fixed_window_visual_review":"No obvious additional foreground tearing; report remaining failures"},
+  "fallback":"Retain validated V2 if the candidate fails; negative ablation findings remain results.",
+  "ego_policy":"Prefer analytic fallback if learned residual fails to improve validation ADE. Do not claim analytic fallback is a learned accuracy gain.",
+  "confirmation_seeds":[17,303],
+  "evaluation_policy":"Freeze architecture and ego policy on known validation only before independent evaluation. No new-date model selection or tuning.",
+  "limits":["New KITTI day is a log/date holdout, not cross-dataset generalization.","Motion-derived scenario labels are not issued controls.","Geometry metrics use DGGT pseudolabels.","Image center is not an object/occlusion mask.","Output variation alone does not establish stochastic calibration."]
+}

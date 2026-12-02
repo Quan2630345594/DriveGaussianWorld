@@ -21,6 +21,7 @@ def visualize(checkpoint,output,split='val',device='cuda:0'):
      # A fixed window near the middle of each log, independent of prediction quality.
      indices=[j for j,(episode,end) in enumerate(ds.windows) if episode==ei];j=indices[len(indices)//2]
      batch=move_to(default_collate([ds[j]]),selected);o=batch['observation'];act=batch['condition']['actions'];dt=batch['condition']['dt']
+     if cfg.get('no_actions'):act=torch.zeros_like(act)
      with torch.inference_mode():
       torch.manual_seed(42);pred=model(o,act,dt,sample=False)
       altered=act.clone();altered[:,:,1]+=.3;changed=model(o,altered,dt,sample=False)

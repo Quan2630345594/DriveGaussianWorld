@@ -64,6 +64,7 @@ def validate_dataset(root, verify_hashes=True):
             if any(max(c['source_frame_ids']) > c['target_frame_id'] for c in m['frames']):
                 raise ValueError('future frame present in DGGT observation cache')
         report.append({'scene_id':e['scene_id'],'split':e['split'],**validate_episode(p)})
-    if {e['split'] for e in index['episodes']} != {'train','val','test'}:
+    expected={'test'} if index.get('evaluation_only',False) else {'train','val','test'}
+    if {e['split'] for e in index['episodes']} != expected:
         raise ValueError('all three scene-level splits are required')
     return report

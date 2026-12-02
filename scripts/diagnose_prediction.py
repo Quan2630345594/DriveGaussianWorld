@@ -21,6 +21,7 @@ def diagnose(dataset,checkpoint,output,device='cuda:0'):
     with torch.inference_mode():
         for batch in DataLoader(ds,batch_size=16):
             batch=move_to(batch,selected);o=batch['observation'];a=batch['condition']['actions'];dt=batch['condition']['dt'];gt=batch['target']['rgb']
+            if cfg.get('no_actions'):a=torch.zeros_like(a)
             state=model.observe(o,sample=False)
             prior=model.rollout(state,a,dt,sample=False)
             posterior,_=model._roll(state,a,dt,sample=False,target=batch['target'])

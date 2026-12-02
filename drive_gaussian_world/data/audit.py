@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image
 from drive_gaussian_world.common import read_json,write_json,sha256
 from drive_gaussian_world.geometry.stereo import grid_pixels
-from drive_gaussian_world.data.prepare import DATE,calibration
+from drive_gaussian_world.data.prepare import calibration
 
 def audit_collection(root):
     root=Path(root);manifest=read_json(root/'collection.json');n=0;total=0
@@ -30,18 +30,21 @@ def parse_calibration(path):
         except ValueError:continue
     return result
 
-def lidar_diagnostic(dataset,raw):
+def lidar_diagnostic(dataset,raw,frame_stride=1):
     dataset=Path(dataset);raw=Path(raw);index=read_json(dataset/'dataset.json')
-    cal=parse_calibration(raw/DATE/'calib_cam_to_cam.txt')
-    velo=parse_calibration(raw/DATE/'calib_velo_to_cam.txt')
-    R=cal['R_rect_00'].reshape(3,3);K,baseline=calibration(raw/DATE/'calib_cam_to_cam.txt')
-    p2=cal['P_rect_02'].reshape(3,4);offset=np.linalg.solve(K,p2[:,3])
+    if frame_stride<1:raise ValueError('frame stride must be positive')
     reports=[]
     for episode in index['episodes']:
+        date=episode['scene_id'][:10]
+        cal=parse_calibration(raw/date/'calib_cam_to_cam.txt')
+        velo=parse_calibration(raw/date/'calib_velo_to_cam.txt')
+        R=cal['R_rect_00'].reshape(3,3);K,baseline=calibration(raw/date/'calib_cam_to_cam.txt')
+        p2=cal['P_rect_02'].reshape(3,4);offset=np.linalg.solve(K,p2[:,3])
         with np.load(dataset/episode['path'],allow_pickle=False) as f:a=dict(f)
         source=read_json(dataset/episode['sources']);errors=[];rels=[];frames=[]
-        for i,fid in enumerate(a['frame_ids']):
-            path=raw/DATE/episode['scene_id']/'velodyne_points/data'/f'{fid:010d}.bin'
+        for i in range(0,len(a['frame_ids']),frame_stride):
+            fid=a['frame_ids'][i]
+            path=raw/date/episode['scene_id']/'velodyne_points/data'/f'{fid:010d}.bin'
             if not path.exists():continue
             points=np.fromfile(path,np.float32).reshape(-1,4)[:,:3]
             cam=(points@velo['R'].reshape(3,3).T+velo['T'])@R.T+offset
@@ -61,7 +64,7 @@ def lidar_diagnostic(dataset,raw):
                         'geometry_source':episode['geometry_source'],'matched_grid_patches':len(errors),
                         'patch_depth_mae_m':float(np.mean(errors)) if errors else None,
                         'patch_depth_abs_rel':float(np.mean(rels)) if rels else None,'frames':frames})
-    return {'status':'DIAGNOSTIC_ONLY','episodes':reports,
+    return {'status':'DIAGNOSTIC_ONLY','frame_stride':frame_stride,'episodes':reports,
             'interpretation':'Independent LiDAR depth in sparse image patches, not dense benchmark depth or occupancy.',
             'limitations':['LiDAR support depends on the collection; patch medians can mix occlusion layers.',
                           'DGGT uses stereo scale anchoring; camera intrinsics/pose remain predicted.',
@@ -69,8 +72,8 @@ def lidar_diagnostic(dataset,raw):
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--root',default='data/kitti');p.add_argument('--dataset')
-    p.add_argument('--output',required=True);a=p.parse_args()
+    p.add_argument('--lidar-stride',type=int,default=16);p.add_argument('--output',required=True);a=p.parse_args()
     report={'collection':audit_collection(a.root)}
-    if a.dataset:report['lidar']=lidar_diagnostic(a.dataset,Path(a.root)/'raw')
+    if a.dataset:report['lidar']=lidar_diagnostic(a.dataset,Path(a.root)/'raw',a.lidar_stride)
     write_json(a.output,report);print(report)
 if __name__=='__main__':main()

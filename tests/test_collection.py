@@ -105,7 +105,7 @@ def test_multi_drive_collection_completes_and_resumes(tmp_path,monkeypatch):
     plan=[{'date':'2011_09_26','drive':f'{i:04d}','split':s} for i,s in enumerate(('train','val','test'))]
     plan_path=tmp_path/'plan.json';plan_path.write_text(json.dumps(plan))
     jobs=[{**e,'url':e['drive'],'archive_bytes':100,'frame_ids':[0]} for e in plan]
-    monkeypatch.setattr(dd,'plan_download',lambda spec,root,limit:{'max_bytes':limit,'archive_bytes':300,'episodes':jobs})
+    monkeypatch.setattr(dd,'plan_download',lambda spec,root,limit,evaluation_only=False:{'max_bytes':limit,'archive_bytes':300,'episodes':jobs})
     def calibration(url,path):
         path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(b'calibration');return path
     monkeypatch.setattr(source,'fetch',calibration);monkeypatch.setattr(source,'extract',lambda *args:[])
@@ -126,6 +126,8 @@ def test_multi_drive_collection_completes_and_resumes(tmp_path,monkeypatch):
 def test_parallel_ranges_reuse_prefix_and_assemble(tmp_path,monkeypatch):
     import drive_gaussian_world.data.download_drives as dd
     payload=b'abcdefghijkl';path=tmp_path/'drive.zip';path.with_suffix('.part').write_bytes(payload[:4])
+    chunks=path.with_suffix('.chunks');chunks.mkdir()
+    (chunks/'000000000004-000000000007.tmp').write_bytes(payload[4:6])
     calls=[]
     class Response:
         status_code=206
@@ -139,7 +141,7 @@ def test_parallel_ranges_reuse_prefix_and_assemble(tmp_path,monkeypatch):
             start,end=map(int,headers['Range'].split('=')[1].split('-'));calls.append((start,end));return Response(start,end)
     monkeypatch.setattr(dd,'download_session',Session)
     assert dd.fetch_parallel('https://official.example/drive.zip',path,len(payload),block_bytes=4,workers=2).read_bytes()==payload
-    assert sorted(calls)==[(4,7),(8,11)]
+    assert sorted(calls)==[(6,7),(8,11)]
     assert not path.with_suffix('.chunks').exists()
 
 

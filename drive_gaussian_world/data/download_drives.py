@@ -23,10 +23,11 @@ def selected(info):
     return not info.is_dir() and (p.name=='timestamps.txt' or ('data' in p.parts and any(s in p.parts for s in STREAMS)))
 
 
-def plan_download(plan,root,max_bytes=LIMIT):
+def plan_download(plan,root,max_bytes=LIMIT,evaluation_only=False):
     if not 1_000_000<=max_bytes<50_000_000_000:raise ValueError('budget must be below 50 GB')
     if len({(e['date'],e['drive']) for e in plan})!=len(plan):raise ValueError('duplicate drive/split')
-    if {e['split'] for e in plan}!={'train','val','test'}:raise ValueError('train/val/test splits required')
+    expected={'test'} if evaluation_only else {'train','val','test'}
+    if {e['split'] for e in plan}!=expected:raise ValueError('invalid splits for collection mode')
     jobs=[]
     for e in plan:
         date=e['date'];drive=e['drive']
@@ -125,12 +126,17 @@ def fetch_parallel(url,path,expected_bytes,block_bytes=8*1024*1024,workers=8):
         session=local.session
         for attempt in range(6):
             try:
-                with session.get(url,headers={'Range':f'bytes={start}-{end}'},stream=True,timeout=(30,60)) as response:
+                temporary=target.with_suffix('.tmp')
+                offset=temporary.stat().st_size if temporary.exists() else 0
+                if offset>length:raise ValueError('oversized partial range')
+                if offset==length:temporary.replace(target);return
+                request_start=start+offset
+                with session.get(url,headers={'Range':f'bytes={request_start}-{end}'},stream=True,timeout=(30,60)) as response:
                     response.raise_for_status()
-                    if response.status_code!=206 or response.headers.get('Content-Range')!=f'bytes {start}-{end}/{expected_bytes}':
+                    if response.status_code!=206 or response.headers.get('Content-Range')!=f'bytes {request_start}-{end}/{expected_bytes}':
                         raise ValueError('server must honor exact bounded ranges')
-                    temporary=target.with_suffix('.tmp');count=0
-                    with temporary.open('wb') as output:
+                    count=offset
+                    with temporary.open('ab' if offset else 'wb') as output:
                         for data in response.iter_content(1024*1024):
                             count+=len(data)
                             if count>length:raise ValueError('oversized range')
@@ -175,7 +181,7 @@ def extract_checked(archive,root):
     return records
 
 
-def collect(root,plan='configs/data/kitti_driving.json',max_bytes=LIMIT,preflight=False):
+def collect(root,plan='configs/data/kitti_driving.json',max_bytes=LIMIT,preflight=False,evaluation_only=False):
     root=Path(root);root.mkdir(parents=True,exist_ok=True)
     report_path=root/'download_plan.json'
     specification=read_json(plan)
@@ -184,8 +190,9 @@ def collect(root,plan='configs/data/kitti_driving.json',max_bytes=LIMIT,prefligh
         report=read_json(report_path)
         if report.get('plan_sha256')!=fingerprint or report['max_bytes']!=max_bytes:raise ValueError('existing plan provenance mismatch')
     else:
-        report=plan_download(specification,root,max_bytes);report['plan_sha256']=fingerprint
+        report=plan_download(specification,root,max_bytes,evaluation_only);report['plan_sha256']=fingerprint;report['evaluation_only']=evaluation_only
         write_json(report_path,report)
+    if report.get('evaluation_only',False)!=evaluation_only:raise ValueError('collection mode mismatch')
     if preflight:return report
     # Same date calibration is shared by every episode, copied as a small verified ZIP.
     from .collect import fetch,extract
@@ -235,7 +242,7 @@ def collect(root,plan='configs/data/kitti_driving.json',max_bytes=LIMIT,prefligh
 def main():
     p=argparse.ArgumentParser();p.add_argument('--root',default='data/kitti_driving')
     p.add_argument('--plan',default='configs/data/kitti_driving.json');p.add_argument('--max-bytes',type=int,default=LIMIT)
-    p.add_argument('--preflight',action='store_true');args=p.parse_args()
+    p.add_argument('--evaluation-only',action='store_true');p.add_argument('--preflight',action='store_true');args=p.parse_args()
     result=collect(**vars(args));print('planned archive bytes',result['archive_bytes'])
 
 if __name__=='__main__':main()

@@ -28,6 +28,7 @@ def train(dataset,output,steps=200,batch_size=4,history=3,horizon=4,hidden=96,lr
     from drive_gaussian_world.models import build_world_model,world_loss
     dataset=Path(dataset)
     validate_dataset(dataset)
+    if read_json(dataset/'dataset.json').get('evaluation_only'):raise ValueError('evaluation-only datasets cannot be used for training')
     output=Path(output) if resume else fresh_dir(output)
     dataset_hash=sha256(dataset/'dataset.json')
     configuration={'dataset':str(dataset),'steps':steps,'batch_size':batch_size,'history':history,

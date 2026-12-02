@@ -54,7 +54,22 @@ def scores(pred,target):
             'gaussian_chamfer_m':chamfer,'surface_mask_iou':coverage,
             **{f'psnr_step_{i+1}_db':psnr[:,i].tolist() for i in range(psnr.shape[1])}}
 
-def evaluate(dataset,checkpoint,output,split='test',batch_size=4,threads=2,device='cuda',samples=1,seed=42):
+def verify_external_dataset(dataset,checkpoint,split):
+    """Explicit independent test mode; reject overlap and mismatched DGGT frontends."""
+    from drive_gaussian_world.data.schema import validate_dataset
+    root=Path(dataset);cfg=checkpoint['config'];training=Path(cfg['dataset'])
+    index=read_json(root/'dataset.json');original=read_json(training/'dataset.json')
+    if sha256(training/'dataset.json')!=checkpoint['dataset_sha256']:raise ValueError('training provenance changed')
+    if split!='test' or not index.get('evaluation_only'):raise ValueError('external mode requires a test-only evaluation dataset')
+    validate_dataset(root)
+    if {e['scene_id'] for e in index['episodes']} & {e['scene_id'] for e in original['episodes']}:raise ValueError('external log overlaps training/validation/known-test logs')
+    if any(e['geometry_source']!='dggt' for e in index['episodes']+original['episodes']):raise ValueError('external evaluation requires matching DGGT representation')
+    expected=read_json(training/'protocol.json');actual=read_json(root/'protocol.json')
+    for key in ('checkpoint_sha256','width','context','precision'):
+        if actual[key]!=expected[key]:raise ValueError('external frontend mismatch: '+key)
+
+
+def evaluate(dataset,checkpoint,output,split='test',batch_size=4,threads=2,device='cuda',samples=1,seed=42,external=False):
     if samples<1:raise ValueError('samples must be positive')
     selected=configure_runtime(seed,threads,device)
     import torch
@@ -62,8 +77,11 @@ def evaluate(dataset,checkpoint,output,split='test',batch_size=4,threads=2,devic
     from drive_gaussian_world.data.windows import DrivingWindows
     from drive_gaussian_world.train import load_model
     model,ckpt=load_model(checkpoint,selected);cfg=ckpt['config']
-    if sha256(Path(dataset)/'dataset.json')!=ckpt['dataset_sha256']:
-        raise ValueError('checkpoint dataset provenance mismatch')
+    evaluated_hash=sha256(Path(dataset)/'dataset.json')
+    if external:
+        verify_external_dataset(dataset,ckpt,split)
+    elif evaluated_hash!=ckpt['dataset_sha256']:
+        raise ValueError('checkpoint dataset provenance mismatch; independent evaluation requires --external')
     ds=DrivingWindows(dataset,split,cfg['history'],cfg['horizon'])
     results={name:{} for name in ['learned_logged_motion','learned_current_motion','persistence','action_warp','constant_speed']}
     stochastic={}
@@ -94,7 +112,7 @@ def evaluate(dataset,checkpoint,output,split='test',batch_size=4,threads=2,devic
     summary={name:{k:float(np.mean(v)) for k,v in values.items()} for name,values in results.items()}
     report={'schema_version':2,'backend':cfg.get('backend','rssm'),'sampling':{'count':samples,'seed':seed,'model_options':cfg.get('model_options',{})},
         'stochastic_metrics':{k:float(np.mean(v)) for k,v in stochastic.items()},'device':str(selected),'split':split,'windows':len(ds),'scene_ids':[e['scene_id'] for e,a in ds.episodes],
-        'metrics':summary,'checkpoint_sha256':sha256(checkpoint),'dataset_sha256':ckpt['dataset_sha256'],
+        'metrics':summary,'checkpoint_sha256':sha256(checkpoint),'dataset_sha256':evaluated_hash,'training_dataset_sha256':ckpt['dataset_sha256'],'external_evaluation':external,
         'ablation':{'no_geometry':cfg['no_geometry'],'no_actions':cfg['no_actions']},
         'conditioning':{'learned_logged_motion':'Future motion-derived labels supplied as scenario; conditional prediction, not autonomous forecasting.',
                         'learned_current_motion':'Zero acceleration/yaw condition; no future motion labels supplied.',
@@ -109,6 +127,7 @@ def evaluate(dataset,checkpoint,output,split='test',batch_size=4,threads=2,devic
 def main():
     p=argparse.ArgumentParser();p.add_argument('--dataset',required=True);p.add_argument('--checkpoint',required=True)
     p.add_argument('--output',required=True);p.add_argument('--split',choices=['train','val','test'],default='test')
+    p.add_argument('--external',action='store_true',help='Explicit evaluation-only dataset with matching frontend provenance')
     p.add_argument('--samples',type=int,default=1);p.add_argument('--seed',type=int,default=42)
     p.add_argument('--device',default='cuda');p.add_argument('--batch-size',type=int,default=4);p.add_argument('--threads',type=int,default=2)
     print(evaluate(**vars(p.parse_args())))

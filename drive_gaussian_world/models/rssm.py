@@ -17,17 +17,19 @@ def stack_predictions(frames):
 
 class RSSMWorldModel(SceneDecoder):
     def __init__(self,hidden=96,use_geometry=True,stochastic=32,kl_weight=0.1,
-                 kl_balance=0.8,free_nats=1.0,decoder='legacy',open_loop_weight=0.,rgb_weight=0.,flow_weight=0.):
+                 kl_balance=0.8,free_nats=1.0,decoder='legacy',open_loop_weight=0.,rgb_weight=0.,flow_weight=0.,ego_mode='residual'):
         super().__init__(hidden,use_geometry)
+        if ego_mode not in ('residual','analytic'):raise ValueError('invalid ego mode')
+        self.ego_mode=ego_mode
         if stochastic<1 or kl_weight<0 or not 0<=kl_balance<=1 or free_nats<0:
             raise ValueError('invalid RSSM configuration')
-        if decoder not in ('legacy','spatial') or open_loop_weight<0 or rgb_weight<0 or flow_weight<0:raise ValueError('invalid decoder/loss options')
-        if flow_weight and decoder!='spatial':raise ValueError('flow regularization requires spatial decoder')
+        if decoder not in ('legacy','spatial','multiscale') or open_loop_weight<0 or rgb_weight<0 or flow_weight<0:raise ValueError('invalid decoder/loss options')
+        if flow_weight and decoder=='legacy':raise ValueError('flow regularization requires spatial decoder')
         self.flow_weight=flow_weight
         self.decoder_kind=decoder;self.open_loop_weight=open_loop_weight;self.rgb_weight=rgb_weight
-        if decoder=='spatial':
-            from .spatial import SpatialDecoder
-            self.spatial_decoder=SpatialDecoder(hidden)
+        if decoder!='legacy':
+            from .spatial import SpatialDecoder,MultiscaleDecoder
+            self.spatial_decoder=(MultiscaleDecoder if decoder=='multiscale' else SpatialDecoder)(hidden)
             del self.image_decoder
             nn.init.zeros_(self.ego_decoder[-1].weight);nn.init.zeros_(self.ego_decoder[-1].bias)
         self.stochastic=stochastic;self.kl_weight=kl_weight
@@ -62,7 +64,7 @@ class RSSMWorldModel(SceneDecoder):
             # Spatial models use only transitions strictly inside the observed history.
             features=self.encode_frame(*(observation[k][:,i] for k in ('rgb','tokens','mask','speed')))
             unknown=h.new_zeros(b,4);unknown[:,-1]=observation['speed'][:,i]/20
-            if self.decoder_kind=='spatial' and i>0 and 'history_actions' in observation and 'history_dt' in observation:
+            if self.decoder_kind!='legacy' and i>0 and 'history_actions' in observation and 'history_dt' in observation:
                 unknown=control(observation['history_actions'][:,i-1],observation['history_dt'][:,i-1],observation['speed'][:,i-1])
             h=self.dynamics(torch.cat([z.to(h.dtype),unknown],-1),h)
             z=self.draw(self.distribution(self.posterior(torch.cat([h,features],-1))),sample,generator)
@@ -86,9 +88,12 @@ class RSSMWorldModel(SceneDecoder):
                 kls.append(self.balanced_kl(stats,prior))
             z=self.draw(stats,sample,generator)
             feature=self.feature(torch.cat([h,z.to(h.dtype)],-1))
-            if self.decoder_kind=='spatial':
+            if self.decoder_kind!='legacy':
                 motion=motion+torch.stack([speed*delta/10,a[:,0]*delta/5,a[:,1]*delta,delta],-1)
-                image,flow=self.spatial_decoder(feature,state['previous'],state['anchor'],motion)
+                if self.decoder_kind=='multiscale':
+                    image,flow=self.spatial_decoder(feature,state['previous'],state['anchor'],motion,state['tokens'],state['mask'])
+                else:
+                    image,flow=self.spatial_decoder(feature,state['previous'],state['anchor'],motion)
                 flows.append(flow)
                 tokens,mask,ego,speed=self.decode_geometry(feature,tokens,speed,a,delta)
             else:

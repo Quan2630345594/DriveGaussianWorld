@@ -1,4 +1,5 @@
 import torch
+import pytest
 from torch.utils.data import default_collate
 from drive_gaussian_world.data.windows import DrivingWindows
 from drive_gaussian_world.models.rssm import RSSMWorldModel
@@ -16,15 +17,17 @@ def test_spatial_warp_identity_and_flow_gradient():
     assert decoder.decoder[-1].weight.grad[:2].abs().sum()>0
 
 
-def test_open_loop_spatial_training_is_causal_and_has_gradients(dataset):
+@pytest.mark.parametrize('decoder',['spatial','multiscale'])
+def test_open_loop_spatial_training_is_causal_and_has_gradients(dataset,decoder):
     batch=default_collate([DrivingWindows(dataset)[0]])
     batch['observation']['rgb']=torch.rand_like(batch['observation']['rgb'])
     batch['target']['rgb']=torch.rand_like(batch['target']['rgb'])
-    model=RSSMWorldModel(32,stochastic=8,decoder='spatial',open_loop_weight=1.,rgb_weight=2.,flow_weight=.05)
+    model=RSSMWorldModel(32,stochastic=8,decoder=decoder,open_loop_weight=1.,rgb_weight=2.,flow_weight=.05)
     loss,logs=model.training_loss(batch['observation'],**batch['condition'],target=batch['target'])
     assert 'open_loop_reconstruction' in logs
     loss.backward()
-    assert model.spatial_decoder.decoder[-1].weight.grad.abs().sum()>0
+    head=model.spatial_decoder.up_full if decoder=='multiscale' else model.spatial_decoder.decoder
+    assert head[-1].weight.grad.abs().sum()>0
     assert model.prior[-1].weight.grad.abs().sum()>0
     with torch.inference_mode():
         before=model(batch['observation'],**batch['condition'],sample=False)
@@ -57,3 +60,22 @@ def test_flow_regularizer_penalizes_folded_inverse_mapping():
     folded=identity.clone()
     folded[:,:,0]=-2*torch.arange(96)[None,None,None,:]
     assert flow_regularizer(folded)>5
+
+
+def test_multiscale_geometry_mask_and_causal_gradient(dataset):
+    batch=default_collate([DrivingWindows(dataset)[0]])
+    batch['observation']['rgb']=torch.rand_like(batch['observation']['rgb'])
+    batch['target']['rgb']=torch.rand_like(batch['target']['rgb'])
+    model=RSSMWorldModel(32,stochastic=8,decoder='multiscale',open_loop_weight=1.,flow_weight=.05)
+    loss,_=model.training_loss(batch['observation'],**batch['condition'],target=batch['target'])
+    loss.backward()
+    assert model.spatial_decoder.up_full[-1].weight.grad.abs().sum()>0
+    # Invalid geometric features cannot enter the spatial branch.
+    from drive_gaussian_world.models.spatial import MultiscaleDecoder
+    head=MultiscaleDecoder(32)
+    torch.nn.init.normal_(head.up_full[-1].weight,std=.01)
+    rgb=batch['observation']['rgb'][:,-1];f=torch.randn(1,32);motion=torch.zeros(1,4)
+    geom=batch['observation']['tokens'][:,-1];mask=torch.zeros(1,64)
+    a,_=head(f,rgb,rgb,motion,geom,mask)
+    b,_=head(f,rgb,rgb,motion,geom+100,mask)
+    torch.testing.assert_close(a,b)

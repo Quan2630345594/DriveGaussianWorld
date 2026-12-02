@@ -42,7 +42,7 @@ def transition_labels(position,yaw,speed,ts):
     ego=np.stack([forward,left,dyaw],-1)
     return actions.astype(np.float32),ego.astype(np.float32),dt.astype(np.float32)
 
-def prepare(raw,output,stride=4,frames=128,all_collected=False,resume=False,threads=2):
+def prepare(raw,output,stride=4,frames=128,all_collected=False,resume=False,threads=2,evaluation_only=False):
     if stride<1 or frames<32:raise ValueError('invalid sample budget')
     import cv2
     if threads<1:raise ValueError('threads must be positive')
@@ -53,6 +53,7 @@ def prepare(raw,output,stride=4,frames=128,all_collected=False,resume=False,thre
     jobs=[{'date':DATE,'drive':drive,'split':split,'frame_ids':list(range(0,frames,stride))} for split,drive in DRIVES.items()]
     if all_collected:
         collection=read_json(raw.parent/'collection.json')
+        if collection.get('evaluation_only',False)!=evaluation_only:raise ValueError('collection evaluation mode mismatch')
         jobs=collection['episodes']
     episodes=[]
     for job in jobs:
@@ -117,7 +118,7 @@ def prepare(raw,output,stride=4,frames=128,all_collected=False,resume=False,thre
            'action_semantics':'motion-derived [acceleration_m_s2, yaw_rate_rad_s]; NOT issued controls',
            'conditioning':'Future action labels are scenario conditions; unavailable to unconditional inference.',
            'split_policy':'whole KITTI drive per split; nearby routes may overlap geographically',
-           'image_shape':[3,32,96],'token_shape':[64,16],'stride':stride,'episodes':episodes,
+           'evaluation_only':evaluation_only,'image_shape':[3,32,96],'token_shape':[64,16],'stride':stride,'episodes':episodes,
            'collection_sha256':sha256(raw.parent/'collection.json') if (raw.parent/'collection.json').exists() else None}
     write_json(output/'dataset.json',index)
     report=validate_dataset(output)
@@ -128,6 +129,6 @@ def main():
     p=argparse.ArgumentParser();p.add_argument('--raw',default='data/kitti/raw')
     p.add_argument('--output',required=True);p.add_argument('--stride',type=int,default=4)
     p.add_argument('--frames',type=int,default=128);p.add_argument('--all-collected',action='store_true')
-    p.add_argument('--resume',action='store_true');p.add_argument('--threads',type=int,default=2)
+    p.add_argument('--evaluation-only',action='store_true');p.add_argument('--resume',action='store_true');p.add_argument('--threads',type=int,default=2)
     a=p.parse_args();print(prepare(**vars(a)))
 if __name__=='__main__':main()
