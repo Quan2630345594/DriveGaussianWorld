@@ -91,5 +91,13 @@
     "samples1_prior_psnr": 17.768166,
     "train1_eval3_prior_psnr": 17.837014,
     "visual_status": "Both retain magnification holes and foreground distortion; not accepted. Train1/eval3 is diagnostic only."
+  },
+  "post_main_decision": {
+    "status": "NUMERIC_PASS_VISUAL_FAIL_NOT_ADOPTED",
+    "prior_mean_psnr": 17.84953276,
+    "gain_vs_clean_v2_db": 0.69411488,
+    "reason": "Fixed middle-window previews retain striping/speckle, disocclusion holes and foreground distortion. No final visual acceptance.",
+    "next": "Run two matched retrained ablations as bounded mechanism diagnostics. This deviates from the original ablations-only-after-visual-pass order; it does not relax acceptance or permit independent test tuning.",
+    "independent_evaluation": "Still unscored. No final architecture or ego policy freeze."
   }
 }

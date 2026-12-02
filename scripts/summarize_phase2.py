@@ -29,9 +29,8 @@ def summarize(baseline,study,output,visual_reviewed=False,candidate="multiscale"
         checks['numeric_pass']=checks['psnr_gain']>=.3 and checks['both_logs_lower_l1'] and checks['lower_gradient_error'] and checks['fold_fraction']<=.002
         if checks['numeric_pass'] and visual_reviewed:selected=candidate
     ego='analytic'
-    if selected in summary:
-        e=summary[selected]['standard_validation']
-        if e['learned_logged_motion']['ego_ade_m']<e['persistence']['ego_ade_m']:ego='residual'
+    # A tiny single-seed gain cannot establish a reliable residual improvement.
+    # Keep the predeclared analytic fallback; any change requires explicit freeze evidence.
     report={'runs':summary,'selection_checks':checks,'selected':selected,'ego_policy':ego,
         'selection_scope':'Known validation only. No independent/known-test file is opened by this script.',
         'limits':['Architecture comparison changes several decoder components together.',
