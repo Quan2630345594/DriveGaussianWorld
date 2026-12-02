@@ -22,6 +22,8 @@ def train(dataset,output,steps=200,batch_size=4,history=3,horizon=4,hidden=96,lr
         if len(os.environ.get('CUDA_VISIBLE_DEVICES','').split(','))!=1 or not os.environ.get('CUDA_VISIBLE_DEVICES'):
             raise ValueError('Set CUDA_VISIBLE_DEVICES to exactly one GPU')
         torch.cuda.set_per_process_memory_fraction(memory_fraction,selected)
+        # Serial studies share a process; do not inherit the previous model's peak.
+        torch.cuda.reset_peak_memory_stats(selected)
     from torch.utils.data import DataLoader
     from drive_gaussian_world.data.schema import validate_dataset
     from drive_gaussian_world.data.windows import DrivingWindows

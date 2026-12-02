@@ -1,0 +1,22 @@
+{
+  "checkpoint_sha256": "491403f6b19fc337648e6565aa80dae6d87673ad1e06eb29c3bc90990b61293d",
+  "scope": "Known validation only; every future step of fixed middle window of BOTH logs, compared with same-window V2 and earlier projective model.",
+  "decision": "PROVISIONAL_RELATIVE_PASS_FOR_REPLICATION_NOT_FINAL_ADOPTION",
+  "criterion": "No obvious additional foreground tearing versus V2, with numerical PSNR/L1/gradient/fold thresholds. Not an absolute photorealism criterion.",
+  "observations": [
+    "0013: V2 develops visibly folded/curved white foreground structure. Hybrid reduces that deformation and projection striping, while distant vehicle position evolves with road motion. White structure content is still wrong and blurred at later steps.",
+    "0056: hybrid maintains a smoother road/tree structure than earlier projective color fill and no additional obvious foreground tearing versus V2. Moving vehicle details blur and lane markings remain inaccurate.",
+    "Both sampler fold metrics are0; this alone is not physical projection acceptance.",
+    "Static scene, sparse depth and historical texture sampling cannot reconstruct newly visible semantic content faithfully."
+  ],
+  "remaining_failures": [
+    "Foreground texture/detail loss",
+    "Disocclusion and signage content errors",
+    "Residual geometric blur/ghosting",
+    "Only2logs and narrow high-speed/weak-turn support"
+  ],
+  "contact_sheets": [
+    "visual_review/val_0_all_steps.png",
+    "visual_review/val_1_all_steps.png"
+  ]
+}

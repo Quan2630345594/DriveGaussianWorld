@@ -95,12 +95,11 @@
     "visual_status": "Both retain magnification holes and foreground distortion; not accepted. Train1/eval3 is diagnostic only."
   },
   "post_main_decision": {
-    "status": "NUMERIC_PASS_VISUAL_FAIL_NOT_ADOPTED",
-    "prior_mean_psnr": 17.84953276,
-    "gain_vs_clean_v2_db": 0.69411488,
-    "reason": "Fixed middle-window previews retain striping/speckle, disocclusion holes and foreground distortion. No final visual acceptance.",
-    "next": "One bounded hybrid main trial, same6000step budget; inspect old validation only. If visual pass, matched ablations and paired seed confirmations; otherwise retain explicit failed-candidate evidence, no endless extension.",
-    "independent_evaluation": "Still unscored. No final architecture or ego policy freeze."
+    "status": "PROVISIONAL_RELATIVE_PASS_FOR_REPLICATION_NOT_FINAL_ADOPTION",
+    "prior_mean_psnr": 18.105747564480854,
+    "visual_scope": "Known validation only; every future step of fixed middle window of BOTH logs, compared with same-window V2 and earlier projective model.",
+    "reason": "Less local folding versus V2 and fewer color-fill holes; substantial blur/semantic/occlusion errors remain.",
+    "next": "Serial matched hybrid ablations seed42, then paired hybrid/V2 seeds17 and303 with same budgets. No independent scoring until confirmation/freeze."
   },
   "previous_matched_diagnostics": {
     "seed": 42,
@@ -108,5 +107,23 @@
     "no_geometry_psnr": 17.00367108,
     "no_future_motion_psnr": 17.71012419,
     "scope": "Known validation, single seed; geometry ablation removes features and physical prior together."
+  },
+  "confirmation_design": {
+    "seeds": [
+      17,
+      303
+    ],
+    "paired_decoders": [
+      "projective hybrid_fill=True",
+      "spatial V2"
+    ],
+    "fixed_final_seed": 42,
+    "ego_policy": "analytic, conservative predeclared fallback; no seed selection based on best score",
+    "pass_rule": "Both paired confirmation seeds improve mean-prior PSNR and each-log RGB L1 versus respective V2, no new major fixed-window visual tearing; maintain both sampler fold<=0.002. Report all outcomes, not significance.",
+    "output_roots": [
+      "runs/phase2_hybrid_s17_20261203",
+      "runs/phase2_hybrid_s303_20261203"
+    ],
+    "capacity_note": "Ablations fix hybrid decoder capacity; hybrid vs V2 has different decoder parameter counts. Report measured counts, no parameter-matched architecture causality claim."
   }
 }

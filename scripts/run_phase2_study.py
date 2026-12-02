@@ -53,7 +53,7 @@ def main():
             hidden=256,history=4,horizon=8,batch_size=16,steps=6000,precision='fp32',
             model_options=stage_options(name,args.projection_samples,args.normalize_visibility,args.hybrid_fill)))
     write_json(root/'protocol.json',dict(dataset=args.dataset,stages=args.stages,selection='validation only',seed=args.seed,
-        physical_gpu=os.environ['CUDA_VISIBLE_DEVICES'],projection_samples=args.projection_samples,normalize_visibility=args.normalize_visibility,hybrid_fill=args.hybrid_fill,comparison='Same decoder capacity, optimizer, budgets and dataset.',
+        physical_gpu=os.environ['CUDA_VISIBLE_DEVICES'],projection_samples=args.projection_samples,normalize_visibility=args.normalize_visibility,hybrid_fill=args.hybrid_fill,comparison='Same optimizer, budgets and dataset. Capacity fixed within decoder ablations; report parameter counts for architecture comparisons.',
         future_motion_ablation='Only future actions zeroed; historical motion and speed remain observed.'))
     for name in args.stages:
         if name not in known:raise ValueError('unknown stage '+name)

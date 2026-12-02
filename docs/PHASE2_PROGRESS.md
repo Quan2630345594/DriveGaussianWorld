@@ -4,7 +4,7 @@ Latest update: 2026-12-03. Continue the user's sustained-development authorizati
 
 ## First checks on every wake
 
-1. Read Codex usage. Last reading:16% of5h used, reset timestamp1796254756; ordinary usage allowed. At~95%, create BOTH active-stage STOP and study-root STOP, ensure last.pt is saved, pause GPU work, keep heartbeat ACTIVE. Resume only after allowance recovers. Never purchase/use reset credits.
+1. Read Codex usage. Last reading:22% of5h used, reset timestamp1796254756; ordinary usage allowed. At~95%, create BOTH active-stage STOP and study-root STOP, ensure last.pt is saved, pause GPU work, keep heartbeat ACTIVE. Resume only after allowance recovers. Never purchase/use reset credits.
 2. Inspect local and server processes/status before launching anything. Current serial study is ACTIVE (details below). No duplicate launch.
 3. All project GPU work serial, only physical **GPU5**, CUDA_VISIBLE_DEVICES=5, internal cuda:0. GPU2 belongs to other active work. Training/evaluation allocator cap .15; frontend caching .35. Caps do not reserve memory.
 
@@ -16,9 +16,27 @@ Both environments retain CUDA torch2.4.1+cu124, no CPU-only install.
 
 Automation rssm remains ACTIVE every30min. Stay quiet for unchanged/non-actionable states. Notify meaningful results, failures, required input or completion only.
 
-## Current ACTIVE hybrid main — do not duplicate
+## Current ACTIVE hybrid ablations — do not duplicate
 
-Exec **81651** is ACTIVE on GPU5 only, main stage first:
+Remote exec **17312** is ACTIVE, GPU5 only, two stages SERIAL:
+
+    CUDA_VISIBLE_DEVICES=5 ... python -u scripts/run_phase2_study.py --output runs/phase2_hybrid_20261203 --projection-samples 3 --normalize-visibility --hybrid-fill --stages projective_no_geometry projective_no_future_motion
+
+Console runs/phase2_hybrid_ablations_20261203.console.log. Latest stage projective_no_geometry~1000/6000, validation .5279. The second stage has NOT started. Same seed42/batch16/FP32/bounded6000steps protocol. DO NOT launch confirmations until this process exits. Next: paired projective-hybrid and V2 seed17 in runs/phase2_hybrid_s17_20261203, stages projective v2 (hybrid flag applies only projective); then seed303 in corresponding separate root. Do not queue a new root after STOP without checking pause/status/quota. Keep all GPU work serial.
+
+Hybrid main complete6000/best6000, model757612parameters, checkpoint491403f6b19fc337648e6565aa80dae6d87673ad1e06eb29c3bc90990b61293d, all mainweights/logs copied local/server. Full416val mean-priorPSNR18.10574756,L1.08187426,gradient.06366656; both residual/fallbackfold0. Mean geometrytrust.6184,support.9445. Bothlogs improve vsV2; +.9503dB aggregate. Main artifacts now public docs/experiments/phase2_hybrid/ including all8steps for BOTH fixedmiddlewindows and reviewdecision. Full old-date input comparisons used; NEWDATE STILL UNSCORED.
+
+Careful visual decision: PROVISIONAL_RELATIVE_PASS_FOR_REPLICATION_NOT_FINAL_ADOPTION. Reviewed all8steps bothlogs side-by-side withV2 andpreviousprojective: less local folding/tearing vsV2 and fewer color-fill holes/stripes, meeting OLD RELATIVE criterion. Foreground blur, wrongwhitebuilding/signagecontent, disocclusion/laneerrors remain obvious; DO NOT call high-fidelity or resolved. Review scope/reasons/remainingfailures recorded visual_review/decision.json inrun and public visual_review.json. This is a relative replication qualification, not weakening an absolute quality claim.
+
+configs/phase2_hybrid_protocol.json updated BEFORE confirmation outcomes: paired seeds17/303 must improve priorPSNR AND bothlogL1 vs pairedV2, maintainmaxbothflowfold<=.002 and no major new visual tearing. No choosing bestseed: finalcandidate checkpoint SEED42 fixed inadvance; conservative ANALYTIC ego policy predeclared. If confirmation fails, report it; never tune on newdate. Hybrid vsV2 capacities differ, report them; ablation capacities fixed. No seeds17/303 started yet.
+
+68tests local/server passed after adding per-stage torch.cuda.reset_peak_memory_stats in train.py (measurement only, needed so serial seed-study V2 does not inherit prior model peak). Current already-running ablations imported prior train.py: their peaks may retain earlier per-process maxima; note that limitation. All future seedruns use reset. Existing checkpoints numerically unchanged.
+
+scripts/compare_prediction_visuals.py now reproducibly builds all-step sheets with metadata scene/anchor/window/mode checks and GIF inputsha256. LegacyV2 visualization metadata lacked checkpoint hash; comparison_inputs.json explicitly records null/legacy provenance instead of inventing one. Source V2 numerical reports/checkpoint retained. Can regenerate legacy GIF metadata only after activeGPUstudy exits, if needed. /tmp/dgw_validation_contact.py is earlier temporary builder, removable afterfinalarchive.
+
+## Completed hybrid main (superseded by current ablations)
+
+Exec **81651** completed normally; no process remains from this main invocation:
 
     CUDA_VISIBLE_DEVICES=5 ... python -u scripts/run_phase2_study.py --output runs/phase2_hybrid_20261203 --projection-samples 3 --normalize-visibility --hybrid-fill --stages projective
 
@@ -105,7 +123,7 @@ Freeze architecture/ego policy on OLD validation only before scoring new data ON
 
 ## Remaining work
 
-1. Let ACTIVE hybrid main exec81651 finish, inspect old-val complete metrics, BOTH residual/fallback flow folds and fixed-middle-window GIFs. No independent scoring. Earlier matched ablations are complete and archived. Do not extend failed training indefinitely.
+1. Let ACTIVE hybrid ablations exec17312 finish; archive and inspect RGB/geometry results separately. Then paired confirmationseeds17/303 as specified above, checking process/quota before eachroot. No new-date scoring until confirmation/freeze. Do not extend failed training indefinitely.
 2. Use that evidence to decide next bounded change or conservative V2 fallback. Current projective numeric success does not override visual failure. Confirmation seeds17/303 use identical6000step budgets and explicit output roots. Runner now also supports v2_no_geometry/v2_no_future_motion if fallback needs matched V2 ablations. A robust architecture-gain claim should compare paired baseline seeds too. No new-date tuning.
 3. Once genuinely chosen, freeze with scripts/freeze_prediction_checkpoint.py (explicit analytic/residual ego policy, parenthash and reason); evaluate new date once and fixed-window GIF. Preserve negative findings and short-horizon32x96/foreground/disocclusion/calibration limitations. No actor/critic/reward/fullDreamer or closed-loop claims.
 4. Final results report/public small JSON/curves/GIFs, README/docs/RSSM.md and World_Model.docx results. Current docs already explain candidate architecture/research status; World_Model.docx rendered/inspected4pages with bundled runtime, native OMML/styles retained. DGGT_Frontend.docx unchanged, only2DOCX. Bundledpython /home/vb/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3; /tmp/render_world_doc.py and prior bundled-LO compatibility wrapper work. Must render/inspect all pages again after final changes. Cite final DOCX output exactly once.
