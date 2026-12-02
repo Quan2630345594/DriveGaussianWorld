@@ -1,0 +1,21 @@
+{
+  "seed": 17,
+  "relative_visual_pass": true,
+  "all_future_steps": true,
+  "reviewed_logs": [
+    "2011_09_26_drive_0013_sync",
+    "2011_09_26_drive_0056_sync"
+  ],
+  "checkpoint_sha256": "d4f0b2d989f52c5392686772acb707ac98d13a48ef7f8ee747187d92a7dc5ff5",
+  "matched_baseline_checkpoint_sha256": "82c72519ff5eb0046dd1412df33fbc3750e72420c6bb67817dd32a8413f0cbe5",
+  "scope": "All8futuresteps of fixed-middlewindow of both oldvalidationlogs; paired V2seed17. Earlier projectivecolorfill seed42 appears only as a qualitative reference column.",
+  "decision": "RELATIVE_VISUAL_PASS_WITH_REMAINING_FAILURES",
+  "observations": [
+    "0013: less severe foreground white-structure folding than paired V2; wrong far-future building texture and vehicle blur remain.",
+    "0056: no additional obvious foreground tearing versus paired V2; road/lane and vehicle details remain blurred."
+  ],
+  "limitations": [
+    "Relative visual pass only, not photorealism or occlusion correctness.",
+    "Two known logs; no independent date evaluated."
+  ]
+}

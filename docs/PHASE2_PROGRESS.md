@@ -1,19 +1,39 @@
 # Phase 2: paired confirmation active, not complete
 
-Latest update: 2026-12-03 after heartbeat20:37UTC. Continue the user's sustained development authorization until sufficient reproducible evidence. No subagents. Do not declare completion from a working pipeline or low quota. Historical process details are in Git; this document supersedes them.
+Latest update: 2026-12-03 after heartbeat21:37UTC. Continue the user's sustained development authorization until sufficient reproducible evidence. No subagents. Do not declare completion from a working pipeline or low quota. Historical process details are in Git; this document supersedes them.
 
 ## First checks
 
-- Read Codex usage first. Last26% of5h used, reset timestamp1796254756, ordinary usage allowed. At~95%, create BOTH active-stage and study-root STOP; ensure last.pt saved and GPU work stopped. Keep heartbeat ACTIVE and resume after allowance reset. Never buy/use reset credits.
-- Inspect processes/status before new GPU work. **Current seed17 study is ACTIVE**, details below. No duplicates.
+- Read Codex usage first. Last35% of5h used, reset timestamp1796254756, ordinary usage allowed. At~95%, create BOTH active-stage and study-root STOP; ensure last.pt saved and GPU work stopped. Keep heartbeat ACTIVE and resume after allowance reset. Never buy/use reset credits.
+- Inspect processes/status before new GPU work. **Current seed303 study is ACTIVE**, details below. No duplicates.
 - Project GPU work strictly serial, at most ONE physical GPU: **5**, CUDA_VISIBLE_DEVICES=5, internal cuda:0. OldGPU2 belongs to other users. Training/eval allocator cap.15; cache.35. These caps are not reservations.
 - Server ssh114.214.215.13, project /home/tiger/Disk/DriveGaussianWorld; Python /home/tiger/ProgramFiles/miniconda3/envs/parkings/bin/python. Set PYTHONNOUSERSITE=1 PYTHONPATH=. OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2.
 - Local /home/vb/Documents/ChatGPT/DriveGaussianWorld, .venv. Both environments retain CUDA torch2.4.1+cu124. No CPU-only install.
 - rssm heartbeat ACTIVE every30min; quiet if unchanged, notify meaningful results/failure/input/completion only.
 
-## Current ACTIVE process — do not duplicate
+## Current ACTIVE seed303 — do not duplicate
 
-Exec **74239** runs seed17 HYBRID then V2 sequentially in ONE process:
+Remote exec **82973**, GPU5only, hybrid then V2 SERIAL:
+
+    CUDA_VISIBLE_DEVICES=5 ... python -u scripts/run_phase2_study.py --output runs/phase2_hybrid_s303_20261203 --seed 303 --projection-samples 3 --normalize-visibility --hybrid-fill --stages projective v2
+
+Console runs/phase2_hybrid_s303_20261203.console.log; rootstatus in same named directory. Latest~step1600/6000 HYBRID, val .2174. V2 NOT started yet. Same model/loss/data/budget, no recipe change. Before launch GPU5 had external PID169393 using2618MiB,45,861MiBfree. User allows partial-card access; kept SAME GPU5/cap.15, did not move toGPU2 or touch external tasks. Combined board later4829MiB/97%util; this includes other task and is NOT project memory. Seed303 runtime affected by shared load, do not rank architecture latency across different load conditions. Watch cumulative1800s budget/earlystop; never silently extend it.
+
+**NEXT after this pair exits:** archive both stages; build all-step sheets with scripts/compare_prediction_visuals.py against matching seed303V2, inspect BOTH logs/all8steps; write visual_review/decision.json with exact pairedcheckpoint hashes, reviewed_logs, relative_visual_pass and all_future_steps. Then run scripts/summarize_seed_confirmation.py across42/17/303. Only confirmed-oldval status allows explicit seed42/analytic freeze and new-date evaluation ONCE. Do not start another training model; no independent scores yet.
+
+## Completed seed17 confirmation and reporting guard
+
+S17 hybrid17.90034165dB/L1.08375955/gradient.06459077 vsV2 17.11016543/.09518336/.07116849: gain.79017622dB, BOTHlogL1lower; hybrid bothfold0. Parameters757612 vs740329 (~2.33%diff); measured training992.08/670.56s, peakallocator1693811712/810264064bytes (excludeDGGT/end-to-end). Allweights/logs/GIFs copied local/server. Fixedmiddlewindows all8steps BOTHlogs compared; no new major tearing vs matchingV2, but blur/building semantic/occlusion errors persist. Signed-by-evidence review under runs/phase2_hybrid_s17_20261203/visual_review/decision.json, copied server, public docs/experiments/phase2_confirmation/.
+
+72tests local/server passed, including new reportgate tests. scripts/summarize_seed_confirmation.py validates true seed/config, checkpoint+report hashes, validation split only, matching dataset/scenes and paired/cross-seed recipe, finite metrics and checkpoint-bound visualreview. Missing seed/test split/stale review cannot produce confirmation. Current result **INCOMPLETE**, missing303; candidatehashNone, not final adoption. Partial raw report runs/phase2_confirmation_seed17_partial.json retained local/server and public summary. Seed42 was used for model development, only17/303 are preregistered additional confirmations; do not describe3blind independent replications.
+
+Seed42 review metadata augmented with relative_visual_pass/all_future_steps/pairedV2hash, preserving original scope/remainingfailures; rawreview+contacts now copiedserver. Both root42 and17 review hashes validated by gate. Keep finalseed42 and conservativeanalytic policy predeclared; do not choose bestseed.
+
+Own /tmp/dgw-seedgate-tests removed local; server directory cleanup may remain. Model numerical code unchanged; only new aggregation/report/test files. No need rerun existing72tests until new functionalchanges. Current model/budgets locked.
+
+## Completed seed17 pair (superseded by current seed303 below)
+
+Exec **74239** ended normally, both seed17 models complete6000steps:
 
     CUDA_VISIBLE_DEVICES=5 ... python -u scripts/run_phase2_study.py --output runs/phase2_hybrid_s17_20261203 --seed 17 --projection-samples 3 --normalize-visibility --hybrid-fill --stages projective v2
 
@@ -21,7 +41,7 @@ Console runs/phase2_hybrid_s17_20261203.console.log; status runs/phase2_hybrid_s
 
 Same quality dataset, h256/z64, hist4/horizon8, batch16, lr.0003, FP32,6000step budget perstage, val200,patience8,min_delta.0005,max_seconds1800 cumulative. STOP in active stage saves checkpoint; root STOP prevents later same-root stages. Before seed303/newroot verify prior root complete and no STOP/pause, quota available, GPU5 available. Do not queue another root blindly after STOP.
 
-**NEXT** after seed17 complete: archive BOTH stages and inspect paired scores/GIFs, then seed303 in runs/phase2_hybrid_s303_20261203 with SAME flags/stages and --seed303. Only after BOTH pairs, inspect all fixedwindows, freeze architecture+ego policy on OLD val, score independent date ONCE. No independent scores yet.
+Seed17 archive/review complete; seed303 is ACTIVE as above. Do not restart seed17 or launch duplicate303.
 
 ## Fixed confirmation/selection protocol
 
@@ -102,7 +122,7 @@ Freeze architecture/ego policy on OLD validation only before scoring new data ON
 
 ## Remaining required work
 
-1. Finish ACTIVEseed17 pair, archive/evaluate; then seed303 pair, oldvalidation-only scores and fixedwindow visual reviews. Check processes/quota before eachroot.
+1. Finish ACTIVEseed303 pair, archive/evaluate/visualreview; run validated confirmation gate over42/17/303. No further architectural changes or extra seeds before the planned independent evaluation. Check process/quota.
 2. If confirmed, explicit seed42/analytic freeze and ONE new-date evaluation/fixed-rule GIF; do not tune after seeing it. If not confirmed, report failed criterion and conservative fallback, do not dilute threshold or fabricate success.
 3. Final public summaries/curves/GIFs and candid limitations; update README/defaultrecipe/docs/RSSM.md/World_Model.docx, DGGTfrontenddoc data/caching facts as needed. Current Wordworlddoc4pages is pre-hybrid; MUST update final architecture/results. Only2coreDOCX. Documents skill read/announced; bundledpython /home/vb/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3; /tmp/render_world_doc.py plus prior bundled-LO compatibility wrapper work. Render+inspect EVERY finalpage, retainnativeOMML/styles. Cite each editedDOCX finaloutput exactlyonce.
 4. Final meaningful tests, provenance/checkpoint hashes, small actualFP16/BF16 training-path smoke if claiming training support (existing checks onlymanualsinglebatch withscaler256, not full default training); no CPU-only packages. No concurrentGPUtasks. Clean own temp fixtures/scripts, preserve all experiment/checkpoints.
@@ -110,7 +130,7 @@ Freeze architecture/ego policy on OLD validation only before scoring new data ON
 
 ## Git / server state
 
-Local master→originmain, githubQuan2630345594/DriveGaussianWorld. Currentbeforethisheartbeat local/serverHEAD66f8d03 pushed. Later documentation/artifact commit may exist, inspect actualHEAD/status. Local numericcode stable; no uncommitted model changes expected.
+Local master→originmain, githubQuan2630345594/DriveGaussianWorld. Currentbeforethisheartbeat local/serverHEADa70638a pushed. Later documentation/artifact commit may exist, inspect actualHEAD/status. Local numericcode stable; no uncommitted model changes expected.
 Server pre-existing staged **D LICENSE and A output/.gitkeep MUST remain uncommitted and untouched**. Never blanket gitadd. Sync own explicit paths via gitbundle+tar, stage those paths only, fetchbundle and reset--softFETCH_HEAD, verify only2extras remain.
 Push working:
 

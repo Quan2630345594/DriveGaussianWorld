@@ -105,3 +105,21 @@ PYTHONPATH=. python scripts/summarize_phase2.py \
 去几何时的“支持度1”代表恒等图像锚点支持，而非有效深度覆盖，其几何混合权重为零。两个消融仍按共同联合验证损失选点，不能将去几何后的高联合损失直接作为跨模型排名。辅助轨迹比较也必须保持是否提供未来运动的条件一致。
 
 新混合头另完成实际缓存数据单批FP16/BF16前向与反向检查，损失和梯度均有限、无权重更新；它不代表完整混合精度训练验证。逐模型报告、哈希和冒烟记录已并入[公开摘要](experiments/phase2_hybrid/summary.json)。确认种子17的完整模型与V2正在串行训练，种子303尚未启动，独立日期仍未评分。
+
+
+## 配对种子17：确认改善，种子303进行中
+
+种子17同样完成两个6000步训练：混合头先验PSNR **17.9003 dB**，V2为 **17.1102 dB**，配对改善 **0.7902 dB**；RGB L1分别0.083760/0.095183，两条验证日志L1均降低。混合头的两个采样场折叠率均为零，梯度误差也降低。逐帧检查两条日志全部8步，未见相对同种子V2新增的明显前景撕裂；建筑内容、车辆细节和遮挡错误仍存在。
+
+[配对评审记录](experiments/phase2_confirmation/seed17_visual_review.json)与[全部步对比](experiments/phase2_confirmation/seed17_val_0_all_steps.png)公开保留；图中的旧颜色填充列是种子42的参考，统计对照始终为同种子V2。两个模型分别为757,612/740,329参数，相差约2.33%，且部分损失组成不同，不能声称严格参数匹配或独立模块因果效应。
+
+种子17观察到的训练峰值分配显存分别约1.58/0.75 GiB，6000步累计训练时间分别992.1/670.6秒。这些统计只描述该次缓存世界模型训练，排除DGGT前端，不能外推不同共享负载下的端到端速度或整卡需求。
+
+种子303正在GPU5以相同配方串行运行。两组确认未全部结束，当前[机器摘要](experiments/phase2_confirmation/summary.json)明确为`INCOMPLETE`，不能据此宣称两组额外确认已全部完成。自动汇总会检查检查点哈希、真实训练种子、配方、验证划分、数据来源以及绑定同一检查点的逐帧评审；缺失种子、错配评审或测试结果不能通过确认。独立日期仍未评分。
+
+```bash
+PYTHONPATH=. python scripts/summarize_seed_confirmation.py \
+  --seed42 runs/phase2_hybrid_20261203 --baseline42 runs/phase2_clean_v2_s42 \
+  --seed17 runs/phase2_hybrid_s17_20261203 --seed303 runs/phase2_hybrid_s303_20261203 \
+  --output runs/phase2_confirmation.json
+```

@@ -18,5 +18,12 @@
   "contact_sheets": [
     "visual_review/val_0_all_steps.png",
     "visual_review/val_1_all_steps.png"
-  ]
+  ],
+  "relative_visual_pass": true,
+  "all_future_steps": true,
+  "reviewed_logs": [
+    "2011_09_26_drive_0013_sync",
+    "2011_09_26_drive_0056_sync"
+  ],
+  "matched_baseline_checkpoint_sha256": "be489e89ea1e484fc6b777b1ba91fc6869e8c839f036fe77a27887c82cf31ad0"
 }
