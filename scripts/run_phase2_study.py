@@ -8,7 +8,7 @@ from drive_gaussian_world.common import read_json,write_json
 
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--dataset',default='data/processed/kitti_driving_dggt_quality_v1')
-    parser.add_argument('--output',default='runs/phase2_study_20261202')
+    parser.add_argument('--output',default='runs/phase2_sharp_study_20261202')
     parser.add_argument('--seed',type=int,default=42)
     parser.add_argument('--stages',nargs='+',default=['multiscale','no_geometry','no_future_motion'])
     args=parser.parse_args()
@@ -34,7 +34,7 @@ def main():
         if not complete:
             train(args.dataset,out,steps=6000,batch_size=16,history=4,horizon=8,hidden=256,seed=args.seed,
                   threads=2,no_geometry=ng,no_actions=na,device='cuda:0',precision='fp32',
-                  model_options=dict(stochastic=64,decoder='spatial' if name=='v2' else 'multiscale',open_loop_weight=1.,rgb_weight=2.,kl_weight=.01,flow_weight=.05),
+                  model_options=dict(**(dict(stochastic=64,decoder='spatial',open_loop_weight=1.,rgb_weight=2.,kl_weight=.01,flow_weight=.05) if name=='v2' else dict(stochastic=64,decoder='multiscale',appearance_scale=.15,gradient_weight=.5,open_loop_weight=1.,rgb_weight=2.,kl_weight=.01,flow_weight=.05))),
                   resume=(out/'last.pt').exists(),val_every=200,patience=8,min_delta=.0005,max_seconds=1800,memory_fraction=.15)
         if read_json(out/'training_summary.json')['status']!='COMPLETED':
             write_json(root/'status.json',dict(status='PAUSED',stage=name));return

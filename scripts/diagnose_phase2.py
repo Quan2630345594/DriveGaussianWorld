@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import numpy as np
 import torch
+import torch.nn.functional as F
 from torch.utils.data import default_collate
 from drive_gaussian_world.common import configure_runtime,move_to,write_json,sha256
 from drive_gaussian_world.data.windows import DrivingWindows
@@ -40,6 +41,13 @@ def diagnose(checkpoint,output,device='cuda:0'):
             interventions={'full':prediction,'geometry_zero':infer(zero_geom,used,dt),
                 'geometry_shuffled':infer(shuffled,used,dt),'future_motion_zero':infer(o,torch.zeros_like(a),dt),
                 'future_motion_shuffled':infer(o,donor['condition']['actions'],dt),'persistence':baseline(batch)}
+            if 'flow' in prediction:
+                flow=prediction['flow'];b,t,_,h,w=flow.shape
+                yy,xx=torch.meshgrid(torch.arange(h,device=selected),torch.arange(w,device=selected),indexing='ij')
+                grid=torch.stack([2*(xx+flow[:,:,0])/(w-1)-1,2*(yy+flow[:,:,1])/(h-1)-1],-1).reshape(b*t,h,w,2)
+                anchor=o['rgb'][:,-1,None].expand(-1,t,-1,-1,-1).reshape(b*t,3,h,w)
+                warped=F.grid_sample(anchor,grid,padding_mode='border',align_corners=True).reshape(b,t,3,h,w)
+                interventions['warp_only']={**prediction,'rgb':warped}
             metric_rows={name:scores(pred,batch['target']) for name,pred in interventions.items()}
             sampled=model.sample_predictions(o,used,dt,count=5,seed=42)
             sample_rgb=sampled['rgb'];sample_mse=(sample_rgb-gt[None]).square().mean((3,4,5))
@@ -47,6 +55,7 @@ def diagnose(checkpoint,output,device='cuda:0'):
             for i,index in enumerate(indices):
                 row={'window':index,'scene':batch['scene_id'][i],'anchor':int(batch['anchor'][i]),
                      'speed':float(o['speed'][i,-1]),'mean_abs_yaw_rate':float(a[i,:,1].abs().mean()),
+                     'target_gradient_energy':float(((gt[i][..., :,1:]-gt[i][..., :,:-1]).abs().mean()+(gt[i][...,1:,:]-gt[i][...,:-1,:]).abs().mean())*.5),
                      'gt_change':float(temporal_gt[i].abs().mean()),'appearance_gate_mean':float(gate_mean[i]),
                      'sample_rgb_std':float(sample_rgb[:,i].std(0,unbiased=False).mean()),
                      'best_of_5_rgb_psnr':float((-10*sample_mse[:,i].mean(1).min().clamp_min(1e-10).log10())),
@@ -55,6 +64,8 @@ def diagnose(checkpoint,output,device='cuda:0'):
                 for name,pred in interventions.items():
                     row[name]={k:v[i] for k,v in metric_rows[name].items()}
                     error=(pred['rgb'][i]-gt[i]).abs()
+                    image=pred['rgb'][i]
+                    row[name]['gradient_energy']=float(((image[..., :,1:]-image[..., :,:-1]).abs().mean()+(image[...,1:,:]-image[...,:-1,:]).abs().mean())*.5)
                     row[name]['central_l1']=float(error[...,8:28,24:72].mean())
                     row[name]['rgb_change_from_full']=float((pred['rgb'][i]-prediction['rgb'][i]).abs().mean())
                 rows.append(row)
@@ -62,6 +73,7 @@ def diagnose(checkpoint,output,device='cuda:0'):
         if not items:return {'windows':0}
         names=list(rows[0]['full']);methods=list(interventions)
         result={'windows':len(items),'metrics':{method:{key:float(np.mean([r[method][key] for r in items])) for key in names} for method in methods}}
+        result['target_gradient_energy']=float(np.mean([r['target_gradient_energy'] for r in items]))
         result['appearance_gate_mean']=float(np.mean([r['appearance_gate_mean'] for r in items]))
         result['sample_rgb_std']=float(np.mean([r['sample_rgb_std'] for r in items]))
         result['ego_bias']=np.mean([r['full_mean_ego_bias'] for r in items],axis=0).tolist()
@@ -74,7 +86,7 @@ def diagnose(checkpoint,output,device='cuda:0'):
         strata[name]=aggregate([r for r in rows if low<=r['mean_abs_yaw_rate']<high])
     report={'checkpoint':str(checkpoint),'checkpoint_sha256':sha256(checkpoint),'training_dataset_sha256':saved['dataset_sha256'],
         'split':'val','strata':strata,'windows':rows,
-        'caveats':['Input interventions are OOD dependency diagnostics, not retrained ablations.',
+        'caveats':['Input interventions and removing appearance at inference are dependency diagnostics, not retrained ablations.',
         'Central region is not an object mask. Motion labels are future scenario conditions, not issued controls.',
         'Five-sample variation is not evidence of calibrated multimodal futures.',
         'Validation windows overlap; observations are correlated.']}

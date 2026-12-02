@@ -98,3 +98,19 @@ def test_lidar_audit_uses_each_episode_date(dataset,tmp_path):
     report=lidar_diagnostic(dataset,raw,frame_stride=2)
     assert report['episodes'][0]['matched_grid_patches']==1
     assert report['episodes'][0]['patch_depth_mae_m']==0
+
+
+def test_bounded_appearance_and_gradient_loss():
+    import torch
+    from drive_gaussian_world.models.spatial import MultiscaleDecoder
+    from drive_gaussian_world.models.rssm import image_gradient_loss
+    head=MultiscaleDecoder(32,appearance_scale=.15)
+    with torch.no_grad():
+        head.up_full[-1].bias[2:5]=10
+        head.up_full[-1].bias[5]=10
+    anchor=torch.full((1,3,32,96),.3)
+    result,_=head(torch.zeros(1,32),anchor,anchor,torch.zeros(1,4),torch.zeros(1,64,16),torch.zeros(1,64))
+    assert (result-anchor).abs().max()<=.150001
+    assert image_gradient_loss(anchor,anchor)==0
+    target=anchor.clone();target[...,::2]=.7
+    assert image_gradient_loss(anchor,target)>0

@@ -15,12 +15,20 @@ def stack_predictions(frames):
             for i,key in enumerate(('rgb','tokens','mask_logits','ego'))}
 
 
+def image_gradient_loss(prediction,target):
+    dx=(prediction[..., :,1:]-prediction[..., :,:-1])-(target[..., :,1:]-target[..., :,:-1])
+    dy=(prediction[...,1:,:]-prediction[...,:-1,:])-(target[...,1:,:]-target[...,:-1,:])
+    return (dx.abs().mean()+dy.abs().mean())*.5
+
+
 class RSSMWorldModel(SceneDecoder):
     def __init__(self,hidden=96,use_geometry=True,stochastic=32,kl_weight=0.1,
-                 kl_balance=0.8,free_nats=1.0,decoder='legacy',open_loop_weight=0.,rgb_weight=0.,flow_weight=0.,ego_mode='residual'):
+                 kl_balance=0.8,free_nats=1.0,decoder='legacy',open_loop_weight=0.,rgb_weight=0.,flow_weight=0.,ego_mode='residual',appearance_scale=1.,gradient_weight=0.):
         super().__init__(hidden,use_geometry)
         if ego_mode not in ('residual','analytic'):raise ValueError('invalid ego mode')
         self.ego_mode=ego_mode
+        if gradient_weight<0:raise ValueError('invalid gradient loss weight')
+        self.gradient_weight=gradient_weight
         if stochastic<1 or kl_weight<0 or not 0<=kl_balance<=1 or free_nats<0:
             raise ValueError('invalid RSSM configuration')
         if decoder not in ('legacy','spatial','multiscale') or open_loop_weight<0 or rgb_weight<0 or flow_weight<0:raise ValueError('invalid decoder/loss options')
@@ -29,7 +37,7 @@ class RSSMWorldModel(SceneDecoder):
         self.decoder_kind=decoder;self.open_loop_weight=open_loop_weight;self.rgb_weight=rgb_weight
         if decoder!='legacy':
             from .spatial import SpatialDecoder,MultiscaleDecoder
-            self.spatial_decoder=(MultiscaleDecoder if decoder=='multiscale' else SpatialDecoder)(hidden)
+            self.spatial_decoder=MultiscaleDecoder(hidden,appearance_scale) if decoder=='multiscale' else SpatialDecoder(hidden)
             del self.image_decoder
             nn.init.zeros_(self.ego_decoder[-1].weight);nn.init.zeros_(self.ego_decoder[-1].bias)
         self.stochastic=stochastic;self.kl_weight=kl_weight
@@ -121,6 +129,10 @@ class RSSMWorldModel(SceneDecoder):
         kl=torch.stack(kls).mean()
         rgb_aux=F.mse_loss(prediction['rgb'],target['rgb'])
         total=reconstruction+self.kl_weight*kl+self.rgb_weight*rgb_aux
+        if self.gradient_weight:
+            gradient=image_gradient_loss(prediction['rgb'],target['rgb'])
+            total=total+self.gradient_weight*gradient
+            logs['posterior_gradient_l1']=float(gradient.detach())
         if self.flow_weight:
             from .spatial import flow_regularizer
             flow_loss=flow_regularizer(prediction['flow'])
@@ -131,6 +143,10 @@ class RSSMWorldModel(SceneDecoder):
             open_loss,open_logs=world_loss(imagined,target)
             open_rgb=F.mse_loss(imagined['rgb'],target['rgb'])
             total=total+self.open_loop_weight*(open_loss+self.rgb_weight*open_rgb)
+            if self.gradient_weight:
+                gradient=image_gradient_loss(imagined['rgb'],target['rgb'])
+                total=total+self.open_loop_weight*self.gradient_weight*gradient
+                logs['prior_gradient_l1']=float(gradient.detach())
             if self.flow_weight:
                 flow_loss=flow_regularizer(imagined['flow'])
                 total=total+self.open_loop_weight*self.flow_weight*flow_loss
