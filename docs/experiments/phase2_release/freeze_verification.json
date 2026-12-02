@@ -1,0 +1,10 @@
+{
+  "strict_load": true,
+  "weights_identical": true,
+  "old_validation_output_identical": {
+    "rgb": true,
+    "tokens": true,
+    "mask_logits": true
+  },
+  "checkpoint_sha256": "b176ab38266792e761ce3e4aefadb3998288ab5a2ed6716a36cfe2d5993e7c42"
+}

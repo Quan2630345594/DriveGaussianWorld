@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/tmp/dgw_training_precision.py", line 8, in <module>
+    train('data/processed/kitti_driving_dggt_quality_v1', output,steps=12,batch_size=2,history=4,horizon=8,hidden=256,precision=precision,device='cuda:0',val_every=12,max_seconds=120,model_options=dict(stochastic=64,decoder='projective',open_loop_weight=1.,rgb_weight=2.,kl_weight=.01,flow_weight=.05,gradient_weight=.5,projection_samples=3,normalize_visibility=True,hybrid_fill=True))
+  File "/home/tiger/Disk/DriveGaussianWorld/drive_gaussian_world/train.py", line 85, in train
+    if not torch.isfinite(norm):raise RuntimeError('non-finite gradient norm')
+RuntimeError: non-finite gradient norm
+step 1/12 train=0.7586 val=0.3552 device=cuda:0
+step 12/12 train=0.7628 val=0.3247 device=cuda:0

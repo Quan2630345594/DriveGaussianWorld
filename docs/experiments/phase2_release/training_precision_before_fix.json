@@ -1,0 +1,43 @@
+{
+  "fp16": {
+    "status": "FAILED",
+    "error": "non-finite gradient norm"
+  },
+  "bf16": {
+    "status": "PASSED",
+    "training": {
+      "status": "COMPLETED",
+      "stop_reason": "max_steps",
+      "device": "cuda:0",
+      "seed": 42,
+      "precision": "bf16",
+      "backend": "rssm",
+      "model_options": {
+        "stochastic": 64,
+        "decoder": "projective",
+        "open_loop_weight": 1.0,
+        "rgb_weight": 2.0,
+        "kl_weight": 0.01,
+        "flow_weight": 0.05,
+        "gradient_weight": 0.5,
+        "projection_samples": 3,
+        "normalize_visibility": true,
+        "hybrid_fill": true
+      },
+      "steps": 12,
+      "train_windows": 6059,
+      "val_windows": 416,
+      "parameters": 757612,
+      "best_val_loss": 0.3246508868267903,
+      "wall_seconds": 21.043824172986206,
+      "peak_cuda_allocated_bytes": 146434560,
+      "peak_cuda_reserved_bytes": 174063616,
+      "checkpoint_sha256": "02a28078259dba7fb71dc5fc42a65ed9506c2f98176e68f41cd39abf21e3482e",
+      "torch": "2.4.1+cu124",
+      "python": "3.10.22",
+      "geometry_sources": [
+        "dggt"
+      ]
+    }
+  }
+}

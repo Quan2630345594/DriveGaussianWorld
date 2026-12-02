@@ -60,7 +60,7 @@ flowchart LR
 
 1. **观测编码**：CNN 将 `3×32×96` RGB 编码为 64 维向量；Gaussian 集合经共享 MLP 和 masked mean 编码为 48 维，与速度拼接为 113 维观测特征。
 2. **随机动力学**：循环单元根据上一随机状态和 `[a/5, yaw_rate, dt, speed/20]` 更新确定性状态；先验预测随机状态分布，训练时后验额外读取对应观测。历史过滤使用严格位于观测区间内的动作、时间间隔和速度，未来递推只接受给定运动条件。
-3. **联合解码**：拼接确定性与随机状态，经投影后预测 Gaussian 属性及自车运动残差；RGB 空间分支同时读取最后两张观测图像，预测相对末帧的二维采样位移和外观残差。几何分支包含解析运动先验，RGB 不经过 Gaussian 渲染。
+3. **联合解码**：Gaussian 头预测解析运动后的几何残差。RGB 混合头读取最后两张观测图像、潜状态、运动条件和历史 DGGT 深度，将静态几何投影与历史图像采样混合。RGB 不渲染预测 Gaussian。发布模型使用预先指定的解析自车运动策略。
 4. **开环预测**：测试时仅使用历史观测和给定未来运动条件，未来状态全部从先验采样，不读取未来真实图像或几何。
 
 ```text
@@ -68,17 +68,30 @@ L_reconstruction = L_rgb + 2 L_geometry + 0.2 L_attributes + 0.05 L_mask + 0.1 L
 L_total = L_reconstruction_posterior + L_reconstruction_prior
           + 2 (MSE_rgb_posterior + MSE_rgb_prior) + 0.01 L_balanced_KL
           + 0.05 (L_flow_posterior + L_flow_prior)
+          + 0.5 (L_gradient_posterior + L_gradient_prior)
 ```
 
-空间解码器采用 22→32→48→64 通道编码、两次上采样，输出有界位移（水平 ±24、垂直 ±8 像素）和最多 0.1 的颜色修正。直接监督先验开环路径；每步从最后观测图像采样，减少递归模糊。位移场加入一阶/二阶平滑和局部 Jacobian 防折叠罚项。它仍不能保证正确生成新出现的内容。
+混合解码器从历史 4×16 槽位拟合归一化相机内参、插值逆深度，按给定运动积分 SE(2)，进行 0.5 m 容差的 z-buffer 前向投影。43 通道输入经 32→48→64 多尺度网络与细节融合，输出 8 通道：投影修复采样（±4/2 像素）、历史锚点采样（±24/8 像素）、几何可信度和有界 RGB 修正（±0.1）。支持度乘可信度决定两路混合；无覆盖区域使用历史纹理。两条采样场的平滑及局部防折叠正则取平均。3×3 子像素近似覆盖面积，并归一化预乘颜色，避免重复衰减。它是静态深度图投影与学习修复，不能生成真实不可见语义，也不保证动态物体一致性。
 
 默认训练配置为确定性隐藏维度 256、随机维度 64、历史 4 帧、未来 8 帧。KL balance 默认为 0.8，free nats 为 1。图像分辨率为 32×96，64 个几何槽位不代表持久物体身份。详细训练契约与限制见 [RSSM 技术说明](docs/RSSM.md)。
 
-### 几何投影研究分支
+### 可复现实验结果
 
-第二阶段增加 `decoder=projective`：由历史 DGGT 槽位拟合相机内参和插值逆深度，按给定自车运动前向投影，再由多尺度网络修复有限像素位移、颜色及未覆盖区域。它是静态深度图投影，RGB 仍未渲染预测 Gaussian；移动物体、遮挡和前端误差仍是研究限制。
+质量筛选只读取训练日志，排除运动不一致的0093后保留15条训练日志、6,224帧、6,059窗口。验证为两条日志、416个窗口，历史4帧、未来8帧（约0.83秒）、32×96 RGB。DGGT上下文为4帧，因此几何的有效历史最多7帧，始终不含未来。
 
-当前研究使用训练集运动一致性筛选，保留15条训练日志，验证日志不变。投影候选、匹配几何/未来运动消融和多种子确认遵循[固定实验协议](configs/phase2_projective_area3_protocol.json)。新日期 KITTI 日志已收集并完成 DGGT 缓存，模型冻结前保持未评分。已完成的单种子匹配消融见[第二阶段诊断结果](docs/PHASE2_RESULTS.md)。候选仍在验证，尚不作最终效果或泛化结论；最新状态见[第二阶段进度](docs/PHASE2_PROGRESS.md)，结构与损失见[RSSM 技术说明](docs/RSSM.md)。
+| 同种子配对，均6000步 | V2先验PSNR | 混合头先验PSNR | 提升 |
+|---|---:|---:|---:|
+| 42（开发种子） | 17.1554 | 18.1057 | +0.9503 dB |
+| 17（额外确认） | 17.1102 | 17.9003 | +0.7902 dB |
+| 303（额外确认） | 17.0932 | 18.1099 | +1.0166 dB |
+
+平均配对提升 **0.9191 dB**；两条日志L1均降低，混合头两条采样场折叠率均为零。种子42参与了开发，17/303才是预先指定的额外确认；这些是描述性结果，不是三组盲测或统计显著性证明。模型为757,612参数，V2为740,329参数，损失组成也有差别，不能声称严格参数匹配。固定窗口逐帧检查通过相对撕裂标准，前景模糊、错误建筑内容和遮挡误差依然存在。
+
+在查看独立结果之前，固定seed42检查点并采用解析自车策略。**KITTI新日期0016日志，279帧、268窗口**的一次固定seed42随机先验评估：条件预测 **21.1806 dB**，不提供未来运动标签 **21.1502 dB**，静态投影 **18.0242 dB**，保持末帧 **16.1884 dB**。RGB统计第一个随机rollout，动图另用均值路径；两个条件未配对相同潜变量，不能将微小差异宣传为强动作因果能力；自车ADE为解析基线成绩。该结果是单条KITTI日期/日志留出，不是跨数据集泛化，也不保证DGGT预训练未见过该数据。
+
+![冻结模型新日期预测](docs/experiments/phase2_release/test_0.gif)
+
+从左到右：真值、静态投影、混合RSSM预测、保持末帧、偏航扰动（无反事实真值）。完整消融、失败试验、逐帧比较、训练曲线及来源哈希见[第二阶段结果](docs/PHASE2_RESULTS.md)与[机器可读确认报告](docs/experiments/phase2_confirmation/summary.json)。
 
 ## 技术文档
 
@@ -183,16 +196,25 @@ python -m drive_gaussian_world prepare --raw data/kitti_driving/raw \
 
 ### 训练世界模型
 
+先创建不可变的训练质量视图（已有相同视图时跳过）：
+
 ```bash
-CUDA_VISIBLE_DEVICES=0 python -m drive_gaussian_world train \
-  --dataset data/processed/kitti_driving_dggt_full --output runs/world_model \
-  --device cuda:0 --precision fp32 \
-  --steps 6000 --batch-size 16 --history 4 --horizon 8 --hidden 256 \
-  --val-every 200 --patience 8 --min-delta 0.0005 --max-seconds 3600 \
-  --model-options '{"stochastic":64,"decoder":"spatial","open_loop_weight":1,"rgb_weight":2,"kl_weight":0.01,"flow_weight":0.05}'
+PYTHONPATH=. python scripts/audit_motion_quality.py \
+  --dataset data/processed/kitti_driving_dggt_full \
+  --output runs/motion_audit.json --view data/processed/kitti_driving_dggt_quality_v1
 ```
 
-默认设备为 `cuda`；训练通过 `CUDA_VISIBLE_DEVICES` 选择一张物理卡，进程内使用 `cuda:0`，也可用 `--device auto` 自动选择设备。没有可用 CUDA 时，默认路径明确报错；本地调试可显式传入 `--device cpu --precision fp32`。FP16 使用梯度缩放，BF16 需硬件支持；显存占用取决于 DGGT 分辨率、历史长度和训练批大小。
+
+```bash
+CUDA_VISIBLE_DEVICES=0 python -m drive_gaussian_world train \
+  --dataset data/processed/kitti_driving_dggt_quality_v1 --output runs/world_model \
+  --device cuda:0 --precision fp32 \
+  --steps 6000 --batch-size 16 --history 4 --horizon 8 --hidden 256 \
+  --val-every 200 --patience 8 --min-delta 0.0005 --max-seconds 1800 \
+  --model-options '{"stochastic":64,"decoder":"projective","open_loop_weight":1,"rgb_weight":2,"kl_weight":0.01,"flow_weight":0.05,"gradient_weight":0.5,"projection_samples":3,"normalize_visibility":true,"hybrid_fill":true}'
+```
+
+默认设备为 `cuda`；训练通过 `CUDA_VISIBLE_DEVICES` 选择一张物理卡，进程内使用 `cuda:0`，也可用 `--device auto` 自动选择设备。没有可用 CUDA 时，默认路径明确报错；本地调试可显式传入 `--device cpu --precision fp32`。FP16 使用梯度缩放，溢出时跳过更新并降低缩放；日志记录实际更新数和跳步数。FP16/BF16均通过真实缓存数据12步训练检查，但正式结果全部采用FP32，不宣称混合精度收敛等价。BF16需硬件支持；显存占用取决于 DGGT 分辨率、历史长度和训练批大小。
 
 ### 有预算的训练与恢复
 
@@ -212,7 +234,7 @@ CUDA_VISIBLE_DEVICES=0 PYTHONPATH=. python scripts/run_phase1.py --resume
 空间版本已完成单卡短期预测验证：完整验证集先验均值 PSNR **17.18 dB**，末帧保持 **14.29 dB**；RGB L1 降低约 **25%**。平滑版本将局部折叠比例从约 5.21% 降至 0.10%，但车辆边缘与遮挡仍有失真，自车轨迹未超过解析基线。完整结果、动图与复现方法见 [空间 RSSM 结果](docs/SPATIAL_RESULTS.md)。此前测试日志已用于诊断，因此后续在这些日志上的结果只作为已知日志诊断；新的盲测与跨数据集评价需使用后续独立数据。
 
 ```bash
-# 推荐：有文件锁、预算、恢复、完整验证诊断和固定规则动图的空间实验。
+# 历史空间V2对照，保留复现入口。
 CUDA_VISIBLE_DEVICES=0 PYTHONPATH=. python scripts/run_spatial.py
 # 中断并保存 last.pt 后，移除 STOP 文件，使用相同配置恢复：
 CUDA_VISIBLE_DEVICES=0 PYTHONPATH=. python scripts/run_spatial.py --resume
@@ -224,16 +246,16 @@ CUDA_VISIBLE_DEVICES=0 PYTHONPATH=. python scripts/run_spatial.py --resume
 CUDA_VISIBLE_DEVICES=0 python -m drive_gaussian_world train \
   --dataset data/processed/kitti_driving_dggt_full --output runs/rssm \
   --hidden 256 --history 4 --horizon 8 --batch-size 8 \
-  --model-options '{"stochastic":64,"decoder":"spatial","open_loop_weight":1,"rgb_weight":2,"kl_weight":0.01,"flow_weight":0.05}' --device cuda:0
+  --model-options '{"stochastic":64,"decoder":"projective","open_loop_weight":1,"rgb_weight":2,"kl_weight":0.01,"flow_weight":0.05,"gradient_weight":0.5,"projection_samples":3,"normalize_visibility":true,"hybrid_fill":true}' --device cuda:0
 ```
 
-工程只提供 RSSM 世界模型。`--backend rssm` 保留用于检查点和配置显式标记；旧的其他架构检查点不再支持。空间 RSSM 配置位于 `configs/default.json`，历史对照配置为 `configs/rssm_legacy_baseline.json`。显式传入 `--model-options` 会替换整组默认选项，使用空间版本时请保留上述完整参数。评估添加 `--samples 5 --seed 42` 可输出平均样本 ADE、best-of-K ADE 和轨迹离散度。
+工程只提供 RSSM 世界模型。`--backend rssm` 保留用于检查点和配置显式标记；旧的其他架构检查点不再支持。混合投影 RSSM 配置位于 `configs/default.json`，空间V2对照为 `configs/spatial_v2.json`，历史对照配置为 `configs/rssm_legacy_baseline.json`。显式传入 `--model-options` 会替换整组默认选项，复现混合版本时请保留上述完整参数。评估添加 `--samples 5 --seed 42` 可输出平均样本 ADE、best-of-K ADE 和轨迹离散度。
 
 ### 评估与消融
 
 ```bash
 python -m drive_gaussian_world evaluate \
-  --dataset data/processed/kitti_driving_dggt_full --checkpoint runs/world_model/best.pt \
+  --dataset data/processed/kitti_driving_dggt_quality_v1 --checkpoint runs/world_model/best.pt \
   --device cuda:0 --split test --output runs/world_model/test.json
 
 python -m drive_gaussian_world experiments \
@@ -250,7 +272,7 @@ python -m drive_gaussian_world experiments \
 
 ```bash
 CUDA_VISIBLE_DEVICES=0 PYTHONPATH=. python scripts/diagnose_prediction.py \
-  --dataset data/processed/kitti_driving_dggt_full --checkpoint runs/world_model/best.pt \
+  --dataset data/processed/kitti_driving_dggt_quality_v1 --checkpoint runs/world_model/best.pt \
   --output runs/world_model/validation_diagnosis.json
 CUDA_VISIBLE_DEVICES=0 PYTHONPATH=. python scripts/visualize_predictions.py \
   --checkpoint runs/world_model/best.pt --split val --output runs/world_model/visualizations
@@ -262,11 +284,11 @@ CUDA_VISIBLE_DEVICES=0 PYTHONPATH=. python scripts/visualize_predictions.py \
 
 ```bash
 python -m drive_gaussian_world demo \
-  --dataset data/processed/kitti_driving_dggt_full --checkpoint runs/world_model/best.pt \
+  --dataset data/processed/kitti_driving_dggt_quality_v1 --checkpoint runs/world_model/best.pt \
   --device cuda:0 --output runs/demo
 
 python -m drive_gaussian_world serve \
-  --dataset data/processed/kitti_driving_dggt_full --checkpoint runs/world_model/best.pt \
+  --dataset data/processed/kitti_driving_dggt_quality_v1 --checkpoint runs/world_model/best.pt \
   --device cuda:0 --port 8765
 ```
 

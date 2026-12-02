@@ -1,0 +1,21 @@
+{
+  "seed": 303,
+  "relative_visual_pass": true,
+  "all_future_steps": true,
+  "reviewed_logs": [
+    "2011_09_26_drive_0013_sync",
+    "2011_09_26_drive_0056_sync"
+  ],
+  "checkpoint_sha256": "8b156f5e6581cd98381862922956f0f6f001557c56c7cff63c877b2468ee2b7e",
+  "matched_baseline_checkpoint_sha256": "60ca547f636315fc0ddad21127aa79e289fc4aef4fadcf6e730447838ec7e8d6",
+  "scope": "All eight future steps of fixed middle windows of both old validation logs. Paired V2 seed303; older color-fill seed42 column is qualitative reference only.",
+  "decision": "RELATIVE_VISUAL_PASS_WITH_REMAINING_FAILURES",
+  "observations": [
+    "0013: white foreground building expands with fewer severe local folds than paired V2. Vehicle blur and wrong signage/building content remain, especially steps5-8.",
+    "0056: no additional major foreground tearing relative to paired V2; blur and inaccurate road markings persist across later steps."
+  ],
+  "limitations": [
+    "Relative tearing criterion only; not high-fidelity or occlusion correctness.",
+    "Known validation logs; not independent evaluation."
+  ]
+}

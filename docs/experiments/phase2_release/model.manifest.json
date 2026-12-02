@@ -1,0 +1,23 @@
+{
+  "parent_checkpoint_sha256": "491403f6b19fc337648e6565aa80dae6d87673ad1e06eb29c3bc90990b61293d",
+  "reason": "Predeclared seed42; paired confirmations17/303 passed on old validation. Analytic ego predeclared; independent date not used for selection.",
+  "selection_split": "val",
+  "ego_mode": "analytic",
+  "note": "Ego policy only; state weights and image/geometry outputs unchanged.",
+  "checkpoint_sha256": "b176ab38266792e761ce3e4aefadb3998288ab5a2ed6716a36cfe2d5993e7c42",
+  "training_dataset_sha256": "07b7cba73137db70902528e091e2327bbbc3f59827543e275f1bc5697de99a52",
+  "step": 6000,
+  "model_options": {
+    "stochastic": 64,
+    "open_loop_weight": 1.0,
+    "rgb_weight": 2.0,
+    "kl_weight": 0.01,
+    "flow_weight": 0.05,
+    "decoder": "projective",
+    "gradient_weight": 0.5,
+    "projection_samples": 3,
+    "normalize_visibility": true,
+    "hybrid_fill": true,
+    "ego_mode": "analytic"
+  }
+}

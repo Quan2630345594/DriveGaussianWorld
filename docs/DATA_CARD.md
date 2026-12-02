@@ -53,3 +53,9 @@ Splits use complete logs, never randomly shuffled frames. Logs share a recording
 ## Citation
 
 Geiger, Lenz, Stiller and Urtasun. *Vision meets Robotics: The KITTI Dataset*. International Journal of Robotics Research, 2013.
+
+## 第二阶段新增日期与冻结评估
+
+新增`2011_09_30_drive_0016_sync`，279帧/268窗口，evaluation_only测试日志。使用与原数据相同的DGGT宽度280、上下文4、BF16协议，279/279帧已缓存。原始保留量合计约29.01GB，小于50GB。
+
+该日期仅在seed42架构和解析自车策略冻结后评估一次；结果已公开，不能继续作为未见开发数据。它是KITTI内日期/日志留出，不是跨数据集，不能保证DGGT预训练未见过。原来的两条测试日志早已用于诊断，只能标为已知日志诊断。训练质量视图排除0093后保留15日志/6,224帧，验证及已知测试不变；几何消融同时失去DGGT额外历史。完整来源、冻结哈希、采样解释及结果见[第二阶段报告](PHASE2_RESULTS.md)。

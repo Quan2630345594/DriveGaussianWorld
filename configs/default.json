@@ -10,11 +10,15 @@
     "backend": "rssm",
     "model_options": {
       "stochastic": 64,
-      "decoder": "spatial",
+      "decoder": "projective",
       "open_loop_weight": 1.0,
       "rgb_weight": 2.0,
       "kl_weight": 0.01,
-      "flow_weight": 0.05
+      "flow_weight": 0.05,
+      "gradient_weight": 0.5,
+      "projection_samples": 3,
+      "normalize_visibility": true,
+      "hybrid_fill": true
     }
   },
   "training": {
@@ -24,7 +28,7 @@
     "val_every": 200,
     "patience": 8,
     "min_delta": 0.0005,
-    "max_seconds": 3600,
+    "max_seconds": 1800,
     "memory_fraction": 0.15
   }
 }

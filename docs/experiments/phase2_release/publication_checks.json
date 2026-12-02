@@ -1,0 +1,28 @@
+{
+  "tests": {
+    "full_suite": 74,
+    "additional_release_guards": 3,
+    "hosts": [
+      "local",
+      "114.214.215.13"
+    ]
+  },
+  "document_review": {
+    "World_Model.docx": {
+      "pages": 4,
+      "all_pages_visually_inspected": true
+    },
+    "DGGT_Frontend.docx": {
+      "pages": 4,
+      "all_pages_visually_inspected": true
+    }
+  },
+  "sha256": {
+    "docs/World_Model.docx": "f1e8b62037f490d08118b242fed6aad983991ee457061429d656109b79def8c9",
+    "docs/DGGT_Frontend.docx": "29045978b484576e452c74e08c1400deed6937e45c3adb15e9b2cbc15746f858"
+  },
+  "release_sha256": "b176ab38266792e761ce3e4aefadb3998288ab5a2ed6716a36cfe2d5993e7c42",
+  "formal_experiments_precision": "fp32",
+  "gpu_policy": "Serial, physicalGPU5 only; temporary precision checks after all formal GPU work exited.",
+  "independent_image_sampling": "First seeded stochastic prior rollout; extra samples only trajectory statistics. GIF and old-validation diagnosis use mean prior; no matched latent draw between the two independent conditions."
+}

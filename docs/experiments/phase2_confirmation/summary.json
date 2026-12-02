@@ -1,5 +1,5 @@
 {
-  "status": "INCOMPLETE",
+  "status": "CONFIRMED_ON_KNOWN_VALIDATION",
   "pairs": {
     "42": {
       "seed": 42,
@@ -667,55 +667,382 @@
         ]
       }
     },
-    "303": null
+    "303": {
+      "seed": 303,
+      "checks": {
+        "psnr_gain_db": 1.0166443586349487,
+        "both_logs_lower_l1": true,
+        "max_sampling_fold": 0.0,
+        "relative_visual_pass": true,
+        "numeric_pass": true,
+        "pass": true
+      },
+      "hybrid": {
+        "config": {
+          "dataset": "data/processed/kitti_driving_dggt_quality_v1",
+          "steps": 6000,
+          "batch_size": 16,
+          "history": 4,
+          "horizon": 8,
+          "hidden": 256,
+          "lr": 0.0003,
+          "seed": 303,
+          "threads": 2,
+          "no_geometry": false,
+          "no_actions": false,
+          "device": "cuda:0",
+          "precision": "fp32",
+          "num_workers": 0,
+          "backend": "rssm",
+          "model_options": {
+            "stochastic": 64,
+            "open_loop_weight": 1.0,
+            "rgb_weight": 2.0,
+            "kl_weight": 0.01,
+            "flow_weight": 0.05,
+            "decoder": "projective",
+            "gradient_weight": 0.5,
+            "projection_samples": 3,
+            "normalize_visibility": true,
+            "hybrid_fill": true
+          },
+          "val_every": 200,
+          "patience": 8,
+          "min_delta": 0.0005,
+          "max_seconds": 1800,
+          "memory_fraction": 0.15
+        },
+        "training": {
+          "status": "COMPLETED",
+          "stop_reason": "max_steps",
+          "device": "cuda:0",
+          "seed": 303,
+          "precision": "fp32",
+          "backend": "rssm",
+          "model_options": {
+            "stochastic": 64,
+            "open_loop_weight": 1.0,
+            "rgb_weight": 2.0,
+            "kl_weight": 0.01,
+            "flow_weight": 0.05,
+            "decoder": "projective",
+            "gradient_weight": 0.5,
+            "projection_samples": 3,
+            "normalize_visibility": true,
+            "hybrid_fill": true
+          },
+          "steps": 6000,
+          "train_windows": 6059,
+          "val_windows": 416,
+          "parameters": 757612,
+          "best_val_loss": 0.2063845252761474,
+          "wall_seconds": 1271.4465755569981,
+          "peak_cuda_allocated_bytes": 1693811712,
+          "peak_cuda_reserved_bytes": 1782579200,
+          "checkpoint_sha256": "8b156f5e6581cd98381862922956f0f6f001557c56c7cff63c877b2468ee2b7e",
+          "torch": "2.4.1+cu124",
+          "python": "3.10.22",
+          "geometry_sources": [
+            "dggt"
+          ]
+        },
+        "diagnosis": {
+          "decoder": "projective",
+          "flow_interpretation": "residual on projective render",
+          "split": "val",
+          "windows": 416,
+          "checkpoint": "runs/phase2_hybrid_s303_20261203/projective/best.pt",
+          "checkpoint_sha256": "8b156f5e6581cd98381862922956f0f6f001557c56c7cff63c877b2468ee2b7e",
+          "dataset_sha256": "07b7cba73137db70902528e091e2327bbbc3f59827543e275f1bc5697de99a52",
+          "metrics": {
+            "prior_psnr": 18.109871797836743,
+            "prior_l1": 0.08229657563452537,
+            "prior_gradient_l1": 0.06353425420820713,
+            "posterior_oracle_psnr": 18.118041877563183,
+            "posterior_oracle_l1": 0.08218265383934173,
+            "posterior_oracle_gradient_l1": 0.06352976694380721,
+            "persistence_psnr": 14.290031772393446,
+            "persistence_l1": 0.12601136167247134,
+            "persistence_gradient_l1": 0.08810872344586712,
+            "latent_zero_psnr": 17.691821575164795,
+            "latent_zero_l1": 0.08767826364447291,
+            "latent_zero_gradient_l1": 0.06575500603335407,
+            "flow_fold_fraction": 0.0,
+            "flow_tv": 0.023082324102198563,
+            "fallback_flow_fold_fraction": 0.0,
+            "fallback_flow_tv": 0.03645211165824618,
+            "geometry_trust_mean": 0.6217276348660772,
+            "projection_support_mean": 0.9435975942760706,
+            "latent_ablation_rgb_change": 0.032831016762289576,
+            "rgb_change_from_persistence": 0.10165656765457243,
+            "rgb_action_response": 0.13025382700232932,
+            "ego_action_response": 0.01562593725303976
+          },
+          "scenes": {
+            "2011_09_26_drive_0013_sync": {
+              "prior_psnr": 16.233991465174167,
+              "prior_l1": 0.10506234906221691,
+              "prior_gradient_l1": 0.07499762848579794,
+              "posterior_oracle_psnr": 16.243667989745177,
+              "posterior_oracle_l1": 0.10486525397999842,
+              "posterior_oracle_gradient_l1": 0.07498567190049286,
+              "persistence_psnr": 12.760541005242139,
+              "persistence_l1": 0.16219366229790494,
+              "persistence_gradient_l1": 0.10767258272359245,
+              "latent_zero_psnr": 15.770834406515709,
+              "latent_zero_l1": 0.11262892533961992,
+              "latent_zero_gradient_l1": 0.07732612981383961,
+              "flow_fold_fraction": 0.0,
+              "flow_tv": 0.02247805065734494,
+              "fallback_flow_fold_fraction": 0.0,
+              "fallback_flow_tv": 0.03451281477858249,
+              "geometry_trust_mean": 0.6900970657965294,
+              "projection_support_mean": 0.9330637468431229,
+              "latent_ablation_rgb_change": 0.0388452897506549,
+              "rgb_change_from_persistence": 0.13410996892174384,
+              "rgb_action_response": 0.12646386128171047,
+              "ego_action_response": 0.014918969495964229
+            },
+            "2011_09_26_drive_0056_sync": {
+              "prior_psnr": 18.991469268664034,
+              "prior_l1": 0.07159746656780108,
+              "prior_gradient_l1": 0.05814687336396834,
+              "posterior_oracle_psnr": 18.998931372544792,
+              "posterior_oracle_l1": 0.0715226332785384,
+              "posterior_oracle_gradient_l1": 0.058145896416460244,
+              "persistence_psnr": 15.008838387344415,
+              "persistence_l1": 0.10900695890504143,
+              "persistence_gradient_l1": 0.07891440088778419,
+              "latent_zero_psnr": 18.59461766502461,
+              "latent_zero_l1": 0.07595233429657697,
+              "latent_zero_gradient_l1": 0.060316986730157694,
+              "flow_fold_fraction": 0.0,
+              "flow_tv": 0.02336631126886122,
+              "fallback_flow_fold_fraction": 0.0,
+              "fallback_flow_tv": 0.03736351266529661,
+              "geometry_trust_mean": 0.5895964182097162,
+              "projection_support_mean": 0.9485481303487987,
+              "latent_ablation_rgb_change": 0.03000452097623803,
+              "rgb_change_from_persistence": 0.08640461582229753,
+              "rgb_action_response": 0.13203497696997,
+              "ego_action_response": 0.01595818711767243
+            }
+          },
+          "caveats": [
+            "Posterior reads future targets: diagnosis only, not deployable prediction.",
+            "Yaw perturbation tests sensitivity, not counterfactual accuracy.",
+            "Zeroing the decoder latent feature is an out-of-distribution dependency diagnostic, not a retrained architecture ablation."
+          ]
+        },
+        "checkpoint_sha256": "8b156f5e6581cd98381862922956f0f6f001557c56c7cff63c877b2468ee2b7e"
+      },
+      "baseline": {
+        "config": {
+          "dataset": "data/processed/kitti_driving_dggt_quality_v1",
+          "steps": 6000,
+          "batch_size": 16,
+          "history": 4,
+          "horizon": 8,
+          "hidden": 256,
+          "lr": 0.0003,
+          "seed": 303,
+          "threads": 2,
+          "no_geometry": false,
+          "no_actions": false,
+          "device": "cuda:0",
+          "precision": "fp32",
+          "num_workers": 0,
+          "backend": "rssm",
+          "model_options": {
+            "stochastic": 64,
+            "open_loop_weight": 1.0,
+            "rgb_weight": 2.0,
+            "kl_weight": 0.01,
+            "flow_weight": 0.05,
+            "decoder": "spatial"
+          },
+          "val_every": 200,
+          "patience": 8,
+          "min_delta": 0.0005,
+          "max_seconds": 1800,
+          "memory_fraction": 0.15
+        },
+        "training": {
+          "status": "COMPLETED",
+          "stop_reason": "max_steps",
+          "device": "cuda:0",
+          "seed": 303,
+          "precision": "fp32",
+          "backend": "rssm",
+          "model_options": {
+            "stochastic": 64,
+            "open_loop_weight": 1.0,
+            "rgb_weight": 2.0,
+            "kl_weight": 0.01,
+            "flow_weight": 0.05,
+            "decoder": "spatial"
+          },
+          "steps": 6000,
+          "train_windows": 6059,
+          "val_windows": 416,
+          "parameters": 740329,
+          "best_val_loss": 0.21937911613629416,
+          "wall_seconds": 731.8066153510008,
+          "peak_cuda_allocated_bytes": 810264064,
+          "peak_cuda_reserved_bytes": 834666496,
+          "checkpoint_sha256": "60ca547f636315fc0ddad21127aa79e289fc4aef4fadcf6e730447838ec7e8d6",
+          "torch": "2.4.1+cu124",
+          "python": "3.10.22",
+          "geometry_sources": [
+            "dggt"
+          ]
+        },
+        "diagnosis": {
+          "decoder": "spatial",
+          "flow_interpretation": "inverse anchor sampling",
+          "split": "val",
+          "windows": 416,
+          "checkpoint": "runs/phase2_hybrid_s303_20261203/v2/best.pt",
+          "checkpoint_sha256": "60ca547f636315fc0ddad21127aa79e289fc4aef4fadcf6e730447838ec7e8d6",
+          "dataset_sha256": "07b7cba73137db70902528e091e2327bbbc3f59827543e275f1bc5697de99a52",
+          "metrics": {
+            "prior_psnr": 17.093227439201794,
+            "prior_l1": 0.09503542803801023,
+            "prior_gradient_l1": 0.07141231275342691,
+            "posterior_oracle_psnr": 17.093966947152065,
+            "posterior_oracle_l1": 0.09501406312203751,
+            "posterior_oracle_gradient_l1": 0.07140270214026365,
+            "persistence_psnr": 14.290031772393446,
+            "persistence_l1": 0.12601136167247134,
+            "persistence_gradient_l1": 0.08810872344586712,
+            "latent_zero_psnr": 15.45313310623169,
+            "latent_zero_l1": 0.11222377351413552,
+            "latent_zero_gradient_l1": 0.07746344164479524,
+            "flow_fold_fraction": 0.0010625489999606193,
+            "flow_tv": 0.19801589434679884,
+            "latent_ablation_rgb_change": 0.07164544891118287,
+            "rgb_change_from_persistence": 0.09997980187360483,
+            "rgb_action_response": 0.06305364361749245,
+            "ego_action_response": 0.015268077442529969
+          },
+          "scenes": {
+            "2011_09_26_drive_0013_sync": {
+              "prior_psnr": 15.436914343582956,
+              "prior_l1": 0.11879488041526393,
+              "prior_gradient_l1": 0.08483795748841494,
+              "posterior_oracle_psnr": 15.438303689311322,
+              "posterior_oracle_l1": 0.11874848755454659,
+              "posterior_oracle_gradient_l1": 0.08482252638366886,
+              "persistence_psnr": 12.760541005242139,
+              "persistence_l1": 0.16219366229790494,
+              "persistence_gradient_l1": 0.10767258272359245,
+              "latent_zero_psnr": 13.80616905814723,
+              "latent_zero_l1": 0.14395883892263686,
+              "latent_zero_gradient_l1": 0.09370079171612747,
+              "flow_fold_fraction": 0.0021583032739590294,
+              "flow_tv": 0.24184553089894748,
+              "latent_ablation_rgb_change": 0.09220269378414728,
+              "rgb_change_from_persistence": 0.12413621290509862,
+              "rgb_action_response": 0.07688813104777407,
+              "ego_action_response": 0.014478022386705069
+            },
+            "2011_09_26_drive_0056_sync": {
+              "prior_psnr": 17.87163606717814,
+              "prior_l1": 0.0838693249773221,
+              "prior_gradient_l1": 0.06510273413239014,
+              "posterior_oracle_psnr": 17.87207017433517,
+              "posterior_oracle_l1": 0.08385972231099968,
+              "posterior_oracle_gradient_l1": 0.06509585894459971,
+              "persistence_psnr": 15.008838387344415,
+              "persistence_l1": 0.10900695890504143,
+              "persistence_gradient_l1": 0.07891440088778419,
+              "latent_zero_psnr": 16.227148012221914,
+              "latent_zero_l1": 0.09730941415254303,
+              "latent_zero_gradient_l1": 0.06983246086922214,
+              "flow_fold_fraction": 0.0005475832104136634,
+              "flow_tv": 0.1774175139176972,
+              "latent_ablation_rgb_change": 0.06198427022530207,
+              "rgb_change_from_persistence": 0.08862714227223144,
+              "rgb_action_response": 0.05655192337640604,
+              "ego_action_response": 0.01563937540162789
+            }
+          },
+          "caveats": [
+            "Posterior reads future targets: diagnosis only, not deployable prediction.",
+            "Yaw perturbation tests sensitivity, not counterfactual accuracy.",
+            "Zeroing the decoder latent feature is an out-of-distribution dependency diagnostic, not a retrained architecture ablation."
+          ]
+        },
+        "checkpoint_sha256": "60ca547f636315fc0ddad21127aa79e289fc4aef4fadcf6e730447838ec7e8d6"
+      },
+      "review": {
+        "seed": 303,
+        "relative_visual_pass": true,
+        "all_future_steps": true,
+        "reviewed_logs": [
+          "2011_09_26_drive_0013_sync",
+          "2011_09_26_drive_0056_sync"
+        ],
+        "checkpoint_sha256": "8b156f5e6581cd98381862922956f0f6f001557c56c7cff63c877b2468ee2b7e",
+        "matched_baseline_checkpoint_sha256": "60ca547f636315fc0ddad21127aa79e289fc4aef4fadcf6e730447838ec7e8d6",
+        "scope": "All eight future steps of fixed middle windows of both old validation logs. Paired V2 seed303; older color-fill seed42 column is qualitative reference only.",
+        "decision": "RELATIVE_VISUAL_PASS_WITH_REMAINING_FAILURES",
+        "observations": [
+          "0013: white foreground building expands with fewer severe local folds than paired V2. Vehicle blur and wrong signage/building content remain, especially steps5-8.",
+          "0056: no additional major foreground tearing relative to paired V2; blur and inaccurate road markings persist across later steps."
+        ],
+        "limitations": [
+          "Relative tearing criterion only; not high-fidelity or occlusion correctness.",
+          "Known validation logs; not independent evaluation."
+        ]
+      }
+    }
   },
   "aggregate": {
     "hybrid": {
       "prior_psnr": {
-        "mean": 18.003044608693855,
-        "sample_std": 0.14524391296977796,
-        "n": 2
+        "mean": 18.038653671741486,
+        "sample_std": 0.11979947095365771,
+        "n": 3
       },
       "prior_l1": {
-        "mean": 0.08281690454056773,
-        "sample_std": 0.0013331026084761805,
-        "n": 2
+        "mean": 0.08264346157188694,
+        "sample_std": 0.0009893577070591865,
+        "n": 3
       },
       "prior_gradient_l1": {
-        "mean": 0.0641286617386728,
-        "sample_std": 0.0006535139688043027,
-        "n": 2
+        "mean": 0.06393052589518423,
+        "sample_std": 0.0005755985503247365,
+        "n": 3
       }
     },
     "baseline": {
       "prior_psnr": {
-        "mean": 17.132791655567978,
-        "sample_std": 0.03199831372105473,
-        "n": 2
+        "mean": 17.119603583445915,
+        "sample_std": 0.03215154396581208,
+        "n": 3
       },
       "prior_l1": {
-        "mean": 0.09491066933305074,
-        "sample_std": 0.000385641897202387,
-        "n": 2
+        "mean": 0.09495225556803724,
+        "sample_std": 0.00028204269403759414,
+        "n": 3
       },
       "prior_gradient_l1": {
-        "mean": 0.07105711573072207,
-        "sample_std": 0.00015751296132860475,
-        "n": 2
+        "mean": 0.07117551473829035,
+        "sample_std": 0.0002333669673983711,
+        "n": 3
       }
     },
     "paired_psnr_gain_db": {
-      "mean": 0.8702529531258794,
-      "sample_std": 0.11324559924872322,
-      "n": 2
+      "mean": 0.9190500882955691,
+      "sample_std": 0.11642922346605314,
+      "n": 3
     }
   },
-  "missing_seeds": [
-    303
-  ],
+  "missing_seeds": [],
   "fixed_candidate_seed": 42,
   "ego_policy": "analytic",
-  "candidate_checkpoint_sha256": null,
+  "candidate_checkpoint_sha256": "491403f6b19fc337648e6565aa80dae6d87673ad1e06eb29c3bc90990b61293d",
   "scope": "Old validation only; no independent dataset or result is opened. Architecture and supervision change together; report measured parameter counts.",
   "limitations": [
     "Seed42 was used for development/model selection; only17/303 are preregistered additional confirmations.",

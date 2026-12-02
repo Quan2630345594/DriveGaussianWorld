@@ -1,0 +1,78 @@
+[
+  {
+    "window": {
+      "scene_id": "2011_09_26_drive_0013_sync",
+      "anchor": 69,
+      "window_index": 66,
+      "selection": "middle window of every log, fixed rule",
+      "mode": "prior mean diagnostic",
+      "decoder": "projective",
+      "no_geometry": false,
+      "no_future_motion": false,
+      "yaw_perturbation": 0.3,
+      "external": false,
+      "checkpoint_sha256": "8b156f5e6581cd98381862922956f0f6f001557c56c7cff63c877b2468ee2b7e",
+      "dataset_sha256": "07b7cba73137db70902528e091e2327bbbc3f59827543e275f1bc5697de99a52"
+    },
+    "future_steps": 8,
+    "selection": "All steps of every fixed-middle-window visualization; no ranking or filtering.",
+    "inputs": [
+      {
+        "path": "runs/phase2_hybrid_s303_20261203/v2/visualizations/val_0.gif",
+        "sha256": "140c99618dfbc45fbca32ce872298565c13bc1b329d3615050dad49120d96d5f",
+        "checkpoint_sha256": "60ca547f636315fc0ddad21127aa79e289fc4aef4fadcf6e730447838ec7e8d6",
+        "checkpoint_provenance": "source visualization metadata"
+      },
+      {
+        "path": "runs/phase2_projective_area3_20261203/projective/visualizations/val_0.gif",
+        "sha256": "af96ecb20d4b8817820f42b0fcd80cd7c67534c8347b820c9bc3dbbe013f3a28",
+        "checkpoint_sha256": "ff1b924a8ae7573cbc6eff3617e834e98cb45dd28269974ada763263509c29ae",
+        "checkpoint_provenance": "source visualization metadata"
+      },
+      {
+        "path": "runs/phase2_hybrid_s303_20261203/projective/visualizations/val_0.gif",
+        "sha256": "0d6a7c26dcef715b6c382fb25ba36b3e40e72e7ec69f0d13b014fac1a33517c7",
+        "checkpoint_sha256": "8b156f5e6581cd98381862922956f0f6f001557c56c7cff63c877b2468ee2b7e",
+        "checkpoint_provenance": "source visualization metadata"
+      }
+    ]
+  },
+  {
+    "window": {
+      "scene_id": "2011_09_26_drive_0056_sync",
+      "anchor": 144,
+      "window_index": 274,
+      "selection": "middle window of every log, fixed rule",
+      "mode": "prior mean diagnostic",
+      "decoder": "projective",
+      "no_geometry": false,
+      "no_future_motion": false,
+      "yaw_perturbation": 0.3,
+      "external": false,
+      "checkpoint_sha256": "8b156f5e6581cd98381862922956f0f6f001557c56c7cff63c877b2468ee2b7e",
+      "dataset_sha256": "07b7cba73137db70902528e091e2327bbbc3f59827543e275f1bc5697de99a52"
+    },
+    "future_steps": 8,
+    "selection": "All steps of every fixed-middle-window visualization; no ranking or filtering.",
+    "inputs": [
+      {
+        "path": "runs/phase2_hybrid_s303_20261203/v2/visualizations/val_1.gif",
+        "sha256": "23314e84f34183902b4e7ac7d7b7186abc59022c9671953925755cd5d054df48",
+        "checkpoint_sha256": "60ca547f636315fc0ddad21127aa79e289fc4aef4fadcf6e730447838ec7e8d6",
+        "checkpoint_provenance": "source visualization metadata"
+      },
+      {
+        "path": "runs/phase2_projective_area3_20261203/projective/visualizations/val_1.gif",
+        "sha256": "32b81d55c56ffa7904b8468826ebfdc258d5d706257115fff755879c3064f968",
+        "checkpoint_sha256": "ff1b924a8ae7573cbc6eff3617e834e98cb45dd28269974ada763263509c29ae",
+        "checkpoint_provenance": "source visualization metadata"
+      },
+      {
+        "path": "runs/phase2_hybrid_s303_20261203/projective/visualizations/val_1.gif",
+        "sha256": "4157ed8be5ec1b8fd1ab50e19abdaa800754c5eb8bb9bbee15134e9d84946712",
+        "checkpoint_sha256": "8b156f5e6581cd98381862922956f0f6f001557c56c7cff63c877b2468ee2b7e",
+        "checkpoint_provenance": "source visualization metadata"
+      }
+    ]
+  }
+]

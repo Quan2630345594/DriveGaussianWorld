@@ -1,0 +1,12 @@
+{
+  "confirmation_sha256": "b8038923b025c1d5781e88705b29e18c31787662612c0f50e464091418733cb6",
+  "parent_checkpoint_sha256": "491403f6b19fc337648e6565aa80dae6d87673ad1e06eb29c3bc90990b61293d",
+  "evaluation_dataset_sha256": "c97abacc3ab19a0382448857e384a953faa51ea391913208ed4fc5ec521148cc",
+  "fixed_seed": 42,
+  "ego_policy": "analytic",
+  "samples": 5,
+  "policy": "One frozen evaluation; no architecture/seed/ego tuning after scoring.",
+  "visualization": "Every log, fixed middle window, all eight future steps.",
+  "physical_gpu": 5,
+  "memory_fraction": 0.15
+}

@@ -1,0 +1,4 @@
+step 1/12 train=0.7614 val=0.3594 device=cuda:0
+step 12/12 train=0.7685 val=0.3272 device=cuda:0
+step 1/12 train=0.7586 val=0.3552 device=cuda:0
+step 12/12 train=0.7628 val=0.3247 device=cuda:0

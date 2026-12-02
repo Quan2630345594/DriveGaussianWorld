@@ -1,0 +1,9 @@
+{
+  "fixed_window_review": "All8steps, fixed middle window of the only independent log. No tuning follows evaluation.",
+  "observations": [
+    "Near straight road layout follows forward motion better than persistence.",
+    "Far-step vegetation and road markings remain blurred; projected-only reference has magnification holes.",
+    "No dynamic-actor or disocclusion correctness claim from this limited clip."
+  ],
+  "checkpoint_sha256": "b176ab38266792e761ce3e4aefadb3998288ab5a2ed6716a36cfe2d5993e7c42"
+}

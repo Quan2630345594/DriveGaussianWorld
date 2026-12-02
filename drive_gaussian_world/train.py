@@ -7,12 +7,26 @@ import time
 from pathlib import Path
 from drive_gaussian_world.common import configure_runtime,resolve_device,move_to,precision_context,fresh_dir,read_json,write_json,sha256
 
+def optimizer_update(model,optimizer,scaler):
+    """Allow GradScaler to skip overflowing FP16 gradients before clipping."""
+    import torch
+    scaler.unscale_(optimizer)
+    if scaler.is_enabled() and any(p.grad is not None and not torch.isfinite(p.grad).all()
+                                  for p in model.parameters()):
+        scaler.step(optimizer)  # unscale_ recorded the overflow; no weight update.
+        scaler.update()
+        return None,False
+    norm=torch.nn.utils.clip_grad_norm_(model.parameters(),1.)
+    if not torch.isfinite(norm):raise RuntimeError('non-finite gradient norm')
+    scaler.step(optimizer);scaler.update()
+    return float(norm),True
+
 def train(dataset,output,steps=200,batch_size=4,history=3,horizon=4,hidden=96,lr=0.0003,
           seed=42,threads=2,no_geometry=False,no_actions=False,device='cuda',precision='fp32',num_workers=0,backend='rssm',model_options=None,resume=False,val_every=200,patience=10,min_delta=0.0001,max_seconds=18000,memory_fraction=0.15):
     if min(steps,batch_size,history,horizon,hidden,threads)<=0 or num_workers<0 or lr<=0:
         raise ValueError('invalid training hyperparameters')
     if val_every<1 or patience<1 or max_seconds<=0 or not 0<memory_fraction<=1:raise ValueError('invalid runtime budget')
-    if model_options is None:model_options={'stochastic':64,'decoder':'spatial','open_loop_weight':1.0,'rgb_weight':2.0,'kl_weight':0.01,'flow_weight':0.05}
+    if model_options is None:model_options={'stochastic':64,'decoder':'projective','open_loop_weight':1.0,'rgb_weight':2.0,'kl_weight':0.01,'flow_weight':0.05,'gradient_weight':0.5,'projection_samples':3,'normalize_visibility':True,'hybrid_fill':True}
     selected=configure_runtime(seed,threads,device)
     # Validate precision before creating artifacts or loading the data.
     precision_context(selected,precision)
@@ -49,11 +63,13 @@ def train(dataset,output,steps=200,batch_size=4,history=3,horizon=4,hidden=96,lr
     optimizer=torch.optim.AdamW(model.parameters(),lr=lr)
     scaler=torch.amp.GradScaler('cuda',enabled=selected.type=='cuda' and precision=='fp16')
     best=float('inf');reference=float('inf');stale=0;start_step=0;prior_elapsed=0.;stop_reason='max_steps'
+    optimizer_updates=0;overflow_skips=0
     if resume:
         saved=torch.load(output/'last.pt',map_location='cpu',weights_only=True)
         if saved['dataset_sha256']!=dataset_hash:raise ValueError('resume dataset mismatch')
         model.load_state_dict(saved['model']);optimizer.load_state_dict(saved['optimizer']);scaler.load_state_dict(saved['scaler'])
         best=saved['best'];reference=saved['reference'];stale=saved['stale'];start_step=saved['step'];prior_elapsed=saved['elapsed_s']
+        optimizer_updates=saved.get('optimizer_updates',start_step);overflow_skips=saved.get('overflow_skips',0)
         torch.set_rng_state(saved['rng']);generator.set_state(saved['loader_rng'])
         if selected.type=='cuda':torch.cuda.set_rng_state(saved['cuda_rng'],selected)
     # Sampling with replacement makes the loader position independent of epoch boundaries.
@@ -66,6 +82,7 @@ def train(dataset,output,steps=200,batch_size=4,history=3,horizon=4,hidden=96,lr
         tmp=output/'last.tmp.pt'
         torch.save(dict(model=model.state_dict(),optimizer=optimizer.state_dict(),scaler=scaler.state_dict(),
             config=configuration,step=step,best=best,reference=reference,stale=stale,
+            optimizer_updates=optimizer_updates,overflow_skips=overflow_skips,
             elapsed_s=prior_elapsed+time.monotonic()-start,dataset_sha256=dataset_hash,
             rng=torch.get_rng_state(),loader_rng=generator.get_state(),
             cuda_rng=torch.cuda.get_rng_state(selected) if selected.type=='cuda' else None),tmp)
@@ -80,10 +97,8 @@ def train(dataset,output,steps=200,batch_size=4,history=3,horizon=4,hidden=96,lr
             loss,losses=model.training_loss(batch['observation'],actions,batch['condition']['dt'],batch['target'])
         if not torch.isfinite(loss):raise RuntimeError('non-finite training loss')
         scaler.scale(loss).backward()
-        scaler.unscale_(optimizer)
-        norm=torch.nn.utils.clip_grad_norm_(model.parameters(),1.)
-        if not torch.isfinite(norm):raise RuntimeError('non-finite gradient norm')
-        scaler.step(optimizer);scaler.update()
+        norm,updated=optimizer_update(model,optimizer,scaler)
+        optimizer_updates+=int(updated);overflow_skips+=int(not updated)
         if step==1 or step%val_every==0 or step==steps:
             model.eval();vtotal=0.;count=0
             # Fixed validation RNG gives each checkpoint the same stochastic draws.
@@ -101,7 +116,8 @@ def train(dataset,output,steps=200,batch_size=4,history=3,horizon=4,hidden=96,lr
                     n=len(va);vtotal+=vl.item()*n;count+=n
             validation_loss=vtotal/count
             record={'step':step,'train':losses,'val_total':validation_loss,
-                    'gradient_norm':float(norm),'elapsed_s':prior_elapsed+time.monotonic()-start,
+                    'gradient_norm':norm,'optimizer_updates':optimizer_updates,'overflow_skips':overflow_skips,
+                    'loss_scale':scaler.get_scale(),'elapsed_s':prior_elapsed+time.monotonic()-start,
                     'peak_cuda_allocated_bytes':torch.cuda.max_memory_allocated(selected) if selected.type=='cuda' else None}
             with (output/'metrics.jsonl').open('a') as f:f.write(json.dumps(record)+'\n')
             if validation_loss<best:
@@ -120,6 +136,7 @@ def train(dataset,output,steps=200,batch_size=4,history=3,horizon=4,hidden=96,lr
     if selected.type=='cuda':torch.cuda.synchronize(selected)
     write_json(output/'training_summary.json',{'status':'COMPLETED' if stop_reason in ('max_steps','validation_plateau') else 'PAUSED','stop_reason':stop_reason,'device':str(selected),'seed':seed,
         'precision':precision,'backend':backend,'model_options':model_options or {},'steps':step,'train_windows':len(trainset),'val_windows':len(valset),
+        'optimizer_updates':optimizer_updates,'overflow_skips':overflow_skips,'loss_scale':scaler.get_scale(),
         'parameters':sum(p.numel() for p in model.parameters()),'best_val_loss':best,
         'wall_seconds':prior_elapsed+time.monotonic()-start,
         'peak_cuda_allocated_bytes':torch.cuda.max_memory_allocated(selected) if selected.type=='cuda' else None,
