@@ -74,6 +74,12 @@ L_total = L_reconstruction_posterior + L_reconstruction_prior
 
 默认训练配置为确定性隐藏维度 256、随机维度 64、历史 4 帧、未来 8 帧。KL balance 默认为 0.8，free nats 为 1。图像分辨率为 32×96，64 个几何槽位不代表持久物体身份。详细训练契约与限制见 [RSSM 技术说明](docs/RSSM.md)。
 
+### 几何投影研究分支
+
+第二阶段增加 `decoder=projective`：由历史 DGGT 槽位拟合相机内参和插值逆深度，按给定自车运动前向投影，再由多尺度网络修复有限像素位移、颜色及未覆盖区域。它是静态深度图投影，RGB 仍未渲染预测 Gaussian；移动物体、遮挡和前端误差仍是研究限制。
+
+当前研究使用训练集运动一致性筛选，保留15条训练日志，验证日志不变。投影候选、匹配几何/未来运动消融和多种子确认遵循[固定实验协议](configs/phase2_projective_area3_protocol.json)。新日期 KITTI 日志已收集并完成 DGGT 缓存，模型冻结前保持未评分。候选仍在验证，尚不作最终效果或泛化结论；最新状态见[第二阶段进度](docs/PHASE2_PROGRESS.md)，结构与损失见[RSSM 技术说明](docs/RSSM.md)。
+
 ## 技术文档
 
 | 模块 | 文档 | 内容 |

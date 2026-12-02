@@ -1,12 +1,12 @@
 # RESUMED 2026-12-03 — bounded consistent rasterization trial
 
-Quota reset confirmed (2% used); no duplicate project processes, GPU5 idle. Local HEAD f1ac246, latest push still pending. Old summaries below are historical.
+Quota reset confirmed (2% used); no duplicate project processes, GPU5 idle. Code HEAD5d1eb48 successfully pushed to main and server synced; server only staged extras remain. Local documentation may have newer changes. Old summaries below are historical.
 
-Reviewed train1/eval3 validation: PSNR17.8370, L1.084725, mean-prior gradienterror.064698, both logs better than cleanV2. Fixed previews still have holes and foreground distortions: not accepted. Identified additional premultiplied-color bug: sampling zero-filled render then multiplying sampled visibility attenuated boundaries twice. New opt-in normalize_visibility recovers visible color before blending; defaults preserve existing checkpoint predictions. A constant-color fractional-support regression test checks it.
+Reviewed train1/eval3 validation: PSNR17.8370, L1.084725, mean-prior gradienterror.064698, both logs better than cleanV2. Fixed previews still have holes and foreground distortions: not accepted. Identified additional premultiplied-color bug: sampling zero-filled render then multiplying sampled visibility attenuated boundaries twice. New opt-in normalize_visibility recovers visible color before blending; defaults preserve existing checkpoint predictions. A constant-color fractional-support regression test checks it. Full local/server65tests passed. README and RSSM.md now describe research candidate status, not final adoption. World_Model.docx expanded to4pages with native equations/styles preserved; all4pages rendered with bundled LibreOffice and inspected, no clipping. DGGT_Frontend.docx unchanged; still onlytwo technical DOCX. Summarizer now supports --candidate projective; --visual-reviewed must mean visual PASS, not simply viewed.
 
-Preregistered configs/phase2_projective_area3_protocol.json: new output runs/phase2_projective_area3_20261203, same bounded6000-step budget, seed42, samples3 and normalize_visibility true in BOTH train/eval. Main stage only first; inspect old-val artifacts before matched ablations. No independent log scores. All project GPU work serial on GPU5. Root old-study STOP retained; do not resume obsolete partial ablations. Preserve server staged D LICENSE/A output/.gitkeep.
+Preregistered configs/phase2_projective_area3_protocol.json: new output runs/phase2_projective_area3_20261203, same bounded6000-step budget, seed42, samples3 and normalize_visibility true in BOTH train/eval. Main stage only first; inspect old-val artifacts before matched ablations. Remote exec68981 is ACTIVE, console runs/phase2_projective_area3_20261203.console.log, at step2000/6000 (bestval .2158 at1800), peak1.604GB allocator / process~2.1GiB. Command: CUDA_VISIBLE_DEVICES=5 PYTHONNOUSERSITE=1 PYTHONPATH=. OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 /home/tiger/ProgramFiles/miniconda3/envs/parkings/bin/python -u scripts/run_phase2_study.py --output runs/phase2_projective_area3_20261203 --projection-samples 3 --normalize-visibility --stages projective. Do NOT launch another GPU job while it runs. Bounded6000steps and validation plateau stop remain enabled. No independent log scores. All project GPU work serial on GPU5. Root old-study STOP retained; do not resume obsolete partial ablations. Preserve server staged D LICENSE/A output/.gitkeep.
 
-# PAUSED FOR CODEX QUOTA — not complete
+# Historical quota-pause record — superseded by RESUMED section
 
 Latest update: usage97%, resets2026-12-03 02:16 CST. User explicitly requested pause at5h allowance and automatic continuation after reset. Heartbeat rssm stays ACTIVE. On wake, read usage first; if still exhausted, do not launch GPU work. No reset credits. After quota recovery, continue the pending research below. There are currently NO project GPU jobs running.
 
@@ -34,7 +34,7 @@ Local repository: /home/vb/Documents/ChatGPT/DriveGaussianWorld. Server: ssh 114
 
 Local and server HEAD f1df1e0, pushed to GitHub main. Earlier commits 7c7531c/d86b040 implement the controlled-study framework and sharp prototype. Local branch master pushes HEAD:main. Server has pre-existing staged D LICENSE and A output/.gitkeep: preserve, never commit them. The visualization script and this progress file have newer uncommitted edits.
 
-## Current running process
+## Historical process record (superseded)
 
 Remote exec **55196** runs only the projective main model:
 
