@@ -79,14 +79,15 @@ def project_image(anchor,tokens,mask,pose,samples=1):
 
 
 class ProjectiveDecoder(nn.Module):
-    def __init__(self,hidden,projection_samples=1,normalize_visibility=False):
+    def __init__(self,hidden,projection_samples=1,normalize_visibility=False,hybrid_fill=False):
         super().__init__()
         self.projection_samples=projection_samples
         self.normalize_visibility=normalize_visibility
+        self.hybrid_fill=hybrid_fill
         self.condition=nn.Sequential(nn.Linear(hidden+4,32),nn.SiLU(),nn.Linear(32,16))
         self.full=nn.Sequential(nn.Conv2d(43,32,3,1,1),nn.SiLU(),nn.Conv2d(32,32,3,1,1),nn.SiLU())
         self.down=nn.Sequential(nn.Conv2d(32,48,3,2,1),nn.SiLU(),nn.Conv2d(48,64,3,2,1),nn.SiLU())
-        self.refine=nn.Sequential(nn.Conv2d(96,48,3,1,1),nn.SiLU(),nn.Conv2d(48,5,3,1,1))
+        self.refine=nn.Sequential(nn.Conv2d(96,48,3,1,1),nn.SiLU(),nn.Conv2d(48,8 if hybrid_fill else 5,3,1,1))
         nn.init.zeros_(self.refine[-1].weight);nn.init.zeros_(self.refine[-1].bias)
 
     def forward(self,feature,previous,anchor,motion,tokens,mask,pose):
@@ -116,6 +117,17 @@ class ProjectiveDecoder(nn.Module):
             # visible color before blending once with the missing-region fill.
             corrected=corrected/visibility.clamp_min(1e-6)
         visible_rgb=(corrected+.1*raw[:,2:5].tanh()).clamp(0,1)
+        if self.hybrid_fill:
+            fallback_flow=raw[:,5:7].tanh()*raw.new_tensor([24.,8.])[None,:,None,None]
+            fallback_grid=torch.stack([2*(xx[None]+fallback_flow[:,0])/(w-1)-1,
+                                       2*(yy[None]+fallback_flow[:,1])/(h-1)-1],-1)
+            fallback=F.grid_sample(anchor,fallback_grid,padding_mode='border',align_corners=True)
+            fallback=(fallback+.1*raw[:,2:5].tanh()).clamp(0,1)
+            # Trust is learned only from historical features and the scenario.
+            # With missing geometry, the same-capacity head uses anchor sampling.
+            trust=visibility*raw[:,7:8].sigmoid()*available.to(visibility.dtype)
+            rgb=trust*visible_rgb+(1-trust)*fallback
+            return rgb,flow,corrected,visibility,prior_rgb,fallback_flow,trust
         fill=raw[:,2:5].sigmoid()
         rgb=visibility*visible_rgb+(1-visibility)*fill
         return rgb,flow,corrected,visibility,prior_rgb

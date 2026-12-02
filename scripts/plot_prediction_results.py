@@ -27,7 +27,7 @@ def main():
     if reference:
         steps=sorted(int(k.split('_')[2]) for k in reference if k.startswith('psnr_step_'))
         axes[1].plot(steps,[reference[f'psnr_step_{i}_db'] for i in steps],marker='x',linestyle='--',label='Persistence')
-    axes[0].set(xlabel='Training update',ylabel='Validation reconstruction loss',title='Validation selection (lower is better)')
+    axes[0].set(xlabel='Training update',ylabel='Validation reconstruction loss',title='Within-run selection (not cross-model rank)')
     axes[1].set(xlabel='Future step (~0.104 seconds each)',ylabel='PSNR (dB)',title='Validation RGB prediction (higher is better)')
     for ax in axes:
         ax.grid(alpha=.25);ax.legend(fontsize=7)

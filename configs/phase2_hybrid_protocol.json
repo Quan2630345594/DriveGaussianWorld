@@ -1,0 +1,112 @@
+{
+  "date": "2026-12-03",
+  "training_dataset": "data/processed/kitti_driving_dggt_quality_v1",
+  "known_validation_logs": [
+    "2011_09_26_drive_0013_sync",
+    "2011_09_26_drive_0056_sync"
+  ],
+  "untouched_evaluation_log": "2011_09_30_drive_0016_sync",
+  "physical_gpu": 5,
+  "max_concurrent_gpu_jobs": 1,
+  "model": {
+    "hidden": 256,
+    "stochastic": 64,
+    "history": 4,
+    "horizon": 8
+  },
+  "budget": {
+    "steps": 6000,
+    "batch_size": 16,
+    "seed": 42,
+    "lr": 0.0003,
+    "precision": "fp32",
+    "val_every": 200,
+    "patience": 8,
+    "min_delta": 0.0005,
+    "max_seconds": 1800,
+    "memory_fraction": 0.15
+  },
+  "comparisons": [
+    {
+      "name": "projective",
+      "decoder": "projective",
+      "geometry": true,
+      "future_motion": true,
+      "purpose": "Full model, train and infer with identical rasterizer"
+    },
+    {
+      "name": "projective_no_geometry",
+      "decoder": "projective",
+      "geometry": false,
+      "future_motion": true,
+      "purpose": "Combined removal of DGGT features and physical projection prior, same learned capacity"
+    },
+    {
+      "name": "projective_no_future_motion",
+      "decoder": "projective",
+      "geometry": true,
+      "future_motion": false,
+      "purpose": "Remove only future motion labels, keep history observed"
+    }
+  ],
+  "adopt_multiscale_if": {
+    "validation_mean_prior_psnr_gain_db_at_least": 0.3,
+    "both_logs_rgb_l1_improve": true,
+    "image_gradient_error_lower": true,
+    "fold_fraction_at_most": 0.002,
+    "fixed_window_visual_review": "No obvious additional foreground tearing; report remaining failures",
+    "fold_fraction_scope": "Both residual projective sampling AND fallback anchor sampling fields; max<=0.002. Neither evaluates physical projection holes."
+  },
+  "fallback": "Retain validated V2 if the candidate fails; negative ablation findings remain results.",
+  "ego_policy": "Prefer analytic fallback if learned residual fails to improve validation ADE. Do not claim analytic fallback is a learned accuracy gain.",
+  "confirmation_seeds": [
+    17,
+    303
+  ],
+  "evaluation_policy": "Freeze architecture and ego policy on known validation only before independent evaluation. No new-date model selection or tuning.",
+  "limits": [
+    "New KITTI day is a log/date holdout, not cross-dataset generalization.",
+    "Motion-derived scenario labels are not issued controls.",
+    "Geometry metrics use DGGT pseudolabels.",
+    "Image center is not an object/occlusion mask.",
+    "Output variation alone does not establish stochastic calibration.",
+    "Static geometry projection, approximate camera/vehicle alignment and inferred intrinsics, not full Gaussian rasterization.",
+    "Flow fold metric refers only to residual sampling grid for projective decoder."
+  ],
+  "revision": "Bounded hybrid repair trial after matched geometry/motion diagnostics; frozen before new candidate training.",
+  "model_options": {
+    "stochastic": 64,
+    "decoder": "projective",
+    "gradient_weight": 0.5,
+    "open_loop_weight": 1.0,
+    "rgb_weight": 2.0,
+    "kl_weight": 0.01,
+    "flow_weight": 0.05,
+    "projection_samples": 3,
+    "normalize_visibility": true,
+    "hybrid_fill": true
+  },
+  "study_output": "runs/phase2_hybrid_20261203",
+  "mechanism": "Infer normalized pinhole intrinsics from historical DGGT slot rays; interpolate inverse depth; cumulative given ego motion; forward bilinear z-buffer splat; residual sampling\u00b14/2pixels; appearance\u00b1.1 on supported pixels, learned fill on missing support. Supersampled 3x3 source footprint with nearest target bins; normalize premultiplied sampled visible RGB before one visibility blend. Old checkpoints retain previous behavior through default-false normalization. Hybrid variant: eight-channel head adds anchor backward sampling (24/8pixels) and learned geometry trust. Missing support uses textured anchor sampling, not unconditional sigmoid color. Bounded color residual stays0.1. Both sampling fields receive averaged same-weight regularization.",
+  "comparison_order": "Train and inspect main model first; only launch matched ablations if acceptable.",
+  "validation_before_revision": {
+    "samples1_prior_psnr": 17.768166,
+    "train1_eval3_prior_psnr": 17.837014,
+    "visual_status": "Both retain magnification holes and foreground distortion; not accepted. Train1/eval3 is diagnostic only."
+  },
+  "post_main_decision": {
+    "status": "NUMERIC_PASS_VISUAL_FAIL_NOT_ADOPTED",
+    "prior_mean_psnr": 17.84953276,
+    "gain_vs_clean_v2_db": 0.69411488,
+    "reason": "Fixed middle-window previews retain striping/speckle, disocclusion holes and foreground distortion. No final visual acceptance.",
+    "next": "One bounded hybrid main trial, same6000step budget; inspect old validation only. If visual pass, matched ablations and paired seed confirmations; otherwise retain explicit failed-candidate evidence, no endless extension.",
+    "independent_evaluation": "Still unscored. No final architecture or ego policy freeze."
+  },
+  "previous_matched_diagnostics": {
+    "seed": 42,
+    "full_psnr": 17.84953276,
+    "no_geometry_psnr": 17.00367108,
+    "no_future_motion_psnr": 17.71012419,
+    "scope": "Known validation, single seed; geometry ablation removes features and physical prior together."
+  }
+}

@@ -40,8 +40,8 @@ def visualize(checkpoint,output,split='val',device='cuda:0',dataset=None,externa
         for t in range(cfg['horizon']):
             columns=[('True future',batch['target']['rgb'][0,t])]
             if 'projective_prior_rgb' in prediction:
-                columns.append(('Static DGGT (holes held)',prediction['projective_prior_rgb'][0,t]))
-            columns.extend([(model.decoder_kind+' RSSM',prediction['rgb'][0,t]),
+                columns.append(('Geometry removed (anchor)' if cfg.get('no_geometry') else 'Static DGGT (holes held)',prediction['projective_prior_rgb'][0,t]))
+            columns.extend([(model.decoder_kind+(' no geometry' if cfg.get('no_geometry') else '')+(' no future motion' if cfg.get('no_actions') else '')+' RSSM',prediction['rgb'][0,t]),
                 ('Persistence',observation['rgb'][0,-1]),
                 ('Yaw +0.3 (no counterfactual truth)',perturbed['rgb'][0,t])])
             frame=Image.new('RGB',(320*len(columns),174),(15,23,38));draw=ImageDraw.Draw(frame)
@@ -56,7 +56,7 @@ def visualize(checkpoint,output,split='val',device='cuda:0',dataset=None,externa
         frames[-1].save(out/f'{split}_{episode}_preview.png')
         write_json(out/f'{split}_{episode}.json',dict(scene_id=entry['scene_id'],anchor=int(batch['anchor'][0]),
             window_index=window,selection='middle window of every log, fixed rule',mode='prior mean diagnostic',
-            decoder=model.decoder_kind,yaw_perturbation=.3,external=external,checkpoint_sha256=sha256(checkpoint),
+            decoder=model.decoder_kind,no_geometry=cfg.get('no_geometry',False),no_future_motion=cfg.get('no_actions',False),yaw_perturbation=.3,external=external,checkpoint_sha256=sha256(checkpoint),
             dataset_sha256=sha256(Path(dataset)/'dataset.json')))
     print(out)
 

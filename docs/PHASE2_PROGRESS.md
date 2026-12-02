@@ -4,7 +4,7 @@ Latest update: 2026-12-03. Continue the user's sustained-development authorizati
 
 ## First checks on every wake
 
-1. Read Codex usage. Last reading after reset:8% of5h used, reset timestamp1796254756; ordinary usage allowed. At~95%, create BOTH active-stage STOP and study-root STOP, ensure last.pt is saved, pause GPU work, keep heartbeat ACTIVE. Resume only after allowance recovers. Never purchase/use reset credits.
+1. Read Codex usage. Last reading:16% of5h used, reset timestamp1796254756; ordinary usage allowed. At~95%, create BOTH active-stage STOP and study-root STOP, ensure last.pt is saved, pause GPU work, keep heartbeat ACTIVE. Resume only after allowance recovers. Never purchase/use reset credits.
 2. Inspect local and server processes/status before launching anything. Current serial study is ACTIVE (details below). No duplicate launch.
 3. All project GPU work serial, only physical **GPU5**, CUDA_VISIBLE_DEVICES=5, internal cuda:0. GPU2 belongs to other active work. Training/evaluation allocator cap .15; frontend caching .35. Caps do not reserve memory.
 
@@ -16,9 +16,23 @@ Both environments retain CUDA torch2.4.1+cu124, no CPU-only install.
 
 Automation rssm remains ACTIVE every30min. Stay quiet for unchanged/non-actionable states. Notify meaningful results, failures, required input or completion only.
 
-## Current ACTIVE process — do not duplicate
+## Current ACTIVE hybrid main — do not duplicate
 
-Remote exec **83896** runs two matched diagnostic ablations sequentially:
+Exec **81651** is ACTIVE on GPU5 only, main stage first:
+
+    CUDA_VISIBLE_DEVICES=5 ... python -u scripts/run_phase2_study.py --output runs/phase2_hybrid_20261203 --projection-samples 3 --normalize-visibility --hybrid-fill --stages projective
+
+Console runs/phase2_hybrid_20261203.console.log. Same bounded6000steps/FP32/batch16/seed42/quality-data recipe, no ablations queued. Latest check~step600, val .2223. Protocol configs/phase2_hybrid_protocol.json frozen BEFORE outcomes. This is ONE bounded architecture repair trial after earlier candidates failed visual acceptance. If it also fails, do not endlessly add training; preserve negative evidence and decide conservative fallback/next justified stage on old-val only.
+
+New optional hybrid_fill=True changes projective head5→8channels: adds fallback anchor sampling±24/8pixels and learned geometry trust. RGB mixes supported corrected projection and textured anchor warp; missing projection uses anchor warp instead of unconditional sigmoid color. Color repair remains±.1, trust is scenario/history-only. Both fields receive AVERAGED same-weight flow regularization; diagnostics report both folds and mean trust/support. Summarizer requires MAX of both fold rates<=.002, numeric+.3dB overcleanV2 plus bothlogsL1/gradient improvement and unchanged manual visual criterion. Multiple decoder components change, not isolated causal proof. DefaultFalse preserves earlier strict-load/predictions.
+
+68local/servertests passed before this launch, including textured missing-support fallback gradient and hybrid prior future-isolation/backward. Old numerical weights/caches unchanged. Own /tmp/dgw-hybrid-tests directories still need cleanup after final checks. Updated ablation GIF captions correctly identify geometry removed/zero future motion and record flags in metadata.
+
+Completed matched study: full17.84953dB/L1.08401878; no_geometry17.00367/.09760099; no_future_motion17.71012/.08581097 (all6000steps,seed42,same756313params). Differences .84586dB and .13941dB are SINGLE-SEED combined-module evidence only. Full candidate still visually FAILED. Both ablation complete checkpoints/logs/reports/GIFs copied local/server. Public summary+hashes, fixed-windowGIFs and curves now docs/experiments/phase2_projective/; report docs/PHASE2_RESULTS.md, linked README. No new-date scores computed. Report explains jointloss not comparable across ablations and stochastic vs prior-mean metrics.
+
+## Completed earlier process (superseded by hybrid below)
+
+Remote exec **83896** completed both diagnostic ablations; no process remains from it:
 
     CUDA_VISIBLE_DEVICES=5 ... python -u scripts/run_phase2_study.py \
       --output runs/phase2_projective_area3_20261203 \
@@ -91,7 +105,7 @@ Freeze architecture/ego policy on OLD validation only before scoring new data ON
 
 ## Remaining work
 
-1. Let exec83896 finish its serial matched ablations; inspect outcomes/checkpoints/GIFs, archive ALL locally/server, compare means/steps/scenes on OLD val. Watch early stop/non-finite failures; do not extend unsuccessful training indefinitely.
+1. Let ACTIVE hybrid main exec81651 finish, inspect old-val complete metrics, BOTH residual/fallback flow folds and fixed-middle-window GIFs. No independent scoring. Earlier matched ablations are complete and archived. Do not extend failed training indefinitely.
 2. Use that evidence to decide next bounded change or conservative V2 fallback. Current projective numeric success does not override visual failure. Confirmation seeds17/303 use identical6000step budgets and explicit output roots. Runner now also supports v2_no_geometry/v2_no_future_motion if fallback needs matched V2 ablations. A robust architecture-gain claim should compare paired baseline seeds too. No new-date tuning.
 3. Once genuinely chosen, freeze with scripts/freeze_prediction_checkpoint.py (explicit analytic/residual ego policy, parenthash and reason); evaluate new date once and fixed-window GIF. Preserve negative findings and short-horizon32x96/foreground/disocclusion/calibration limitations. No actor/critic/reward/fullDreamer or closed-loop claims.
 4. Final results report/public small JSON/curves/GIFs, README/docs/RSSM.md and World_Model.docx results. Current docs already explain candidate architecture/research status; World_Model.docx rendered/inspected4pages with bundled runtime, native OMML/styles retained. DGGT_Frontend.docx unchanged, only2DOCX. Bundledpython /home/vb/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3; /tmp/render_world_doc.py and prior bundled-LO compatibility wrapper work. Must render/inspect all pages again after final changes. Cite final DOCX output exactly once.
@@ -99,7 +113,7 @@ Freeze architecture/ego policy on OLD validation only before scoring new data ON
 
 ## Git and sync cautions
 
-Local master pushes HEAD:main to github Quan2630345594/DriveGaussianWorld. Commits f1ac246,5d1eb48,d34212a successfully pushed. Server was synced to5d1eb48; newer doc/guard/protocol files copied, server HEAD may lag until next bundle sync. Local docs/code may have further uncommitted changes (check).
+Local master pushes HEAD:main to github Quan2630345594/DriveGaussianWorld. Commits f1ac246,5d1eb48,d34212a successfully pushed. Server/local were synced to25c69d3, pushed; hybrid/report changes may have newer commit on this heartbeat, check actualHEAD before sync. Local docs/code may have further uncommitted changes (check).
 Server pre-existing staged **D LICENSE and A output/.gitkeep MUST remain untouched and uncommitted**. Stage only own explicit paths. Bundle+tar specific changed paths; git fetch bundle then git reset --soft FETCH_HEAD after staging only those paths, verify only the2extras remain. Never blanket git add.
 
 Push (working localproxy):

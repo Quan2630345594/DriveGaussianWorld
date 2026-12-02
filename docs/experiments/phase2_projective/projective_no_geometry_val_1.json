@@ -1,0 +1,14 @@
+{
+  "scene_id": "2011_09_26_drive_0056_sync",
+  "anchor": 144,
+  "window_index": 274,
+  "selection": "middle window of every log, fixed rule",
+  "mode": "prior mean diagnostic",
+  "decoder": "projective",
+  "no_geometry": true,
+  "no_future_motion": false,
+  "yaw_perturbation": 0.3,
+  "external": false,
+  "checkpoint_sha256": "ff8d77d15143ec48da3e58de0583d14f6dd2740095e72987911b2ff115ac31ee",
+  "dataset_sha256": "07b7cba73137db70902528e091e2327bbbc3f59827543e275f1bc5697de99a52"
+}

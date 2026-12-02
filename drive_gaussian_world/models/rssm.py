@@ -23,7 +23,7 @@ def image_gradient_loss(prediction,target):
 
 class RSSMWorldModel(SceneDecoder):
     def __init__(self,hidden=96,use_geometry=True,stochastic=32,kl_weight=0.1,
-                 kl_balance=0.8,free_nats=1.0,decoder='legacy',open_loop_weight=0.,rgb_weight=0.,flow_weight=0.,ego_mode='residual',appearance_scale=1.,gradient_weight=0.,projection_samples=1,normalize_visibility=False):
+                 kl_balance=0.8,free_nats=1.0,decoder='legacy',open_loop_weight=0.,rgb_weight=0.,flow_weight=0.,ego_mode='residual',appearance_scale=1.,gradient_weight=0.,projection_samples=1,normalize_visibility=False,hybrid_fill=False):
         super().__init__(hidden,use_geometry)
         if ego_mode not in ('residual','analytic'):raise ValueError('invalid ego mode')
         self.ego_mode=ego_mode
@@ -39,7 +39,7 @@ class RSSMWorldModel(SceneDecoder):
             from .spatial import SpatialDecoder,MultiscaleDecoder
             if decoder=='projective':
                 from .projective import ProjectiveDecoder
-                self.spatial_decoder=ProjectiveDecoder(hidden,projection_samples,normalize_visibility)
+                self.spatial_decoder=ProjectiveDecoder(hidden,projection_samples,normalize_visibility,hybrid_fill)
             else:
                 self.spatial_decoder=MultiscaleDecoder(hidden,appearance_scale) if decoder=='multiscale' else SpatialDecoder(hidden)
             del self.image_decoder
@@ -87,7 +87,7 @@ class RSSMWorldModel(SceneDecoder):
     def _roll(self,state,actions,dt,*,sample=True,generator=None,target=None):
         self.validate_condition(actions,dt)
         h=state['hidden'];z=state['stochastic'];image=state['rgb'];tokens=state['tokens'];speed=state['speed']
-        frames=[];kls=[];flows=[];renders=[];supports=[];priors_rgb=[];pose=h.new_zeros(h.shape[0],3);motion=h.new_zeros(h.shape[0],4)
+        frames=[];kls=[];flows=[];renders=[];supports=[];priors_rgb=[];fallback_flows=[];trusts=[];pose=h.new_zeros(h.shape[0],3);motion=h.new_zeros(h.shape[0],4)
         for i in range(actions.shape[1]):
             a=actions[:,i];delta=dt[:,i]
             h=self.dynamics(torch.cat([z.to(h.dtype),control(a,delta,speed)],-1),h)
@@ -107,7 +107,10 @@ class RSSMWorldModel(SceneDecoder):
                     _,_,step=warp_gaussians(state['tokens'],speed,a,delta)
                     yaw=pose[:,2]
                     pose=pose+torch.stack([yaw.cos()*step[:,0]-yaw.sin()*step[:,1],yaw.sin()*step[:,0]+yaw.cos()*step[:,1],step[:,2]],-1)
-                    image,flow,render,support,prior_rgb=self.spatial_decoder(feature,state['previous'],state['anchor'],motion,state['tokens'],state['mask'],pose)
+                    decoded=self.spatial_decoder(feature,state['previous'],state['anchor'],motion,state['tokens'],state['mask'],pose)
+                    image,flow,render,support,prior_rgb=decoded[:5]
+                    if len(decoded)>5:
+                        fallback_flows.append(decoded[5]);trusts.append(decoded[6])
                     renders.append(render);supports.append(support);priors_rgb.append(prior_rgb)
                 elif self.decoder_kind=='multiscale':
                     image,flow=self.spatial_decoder(feature,state['previous'],state['anchor'],motion,state['tokens'],state['mask'])
@@ -120,6 +123,9 @@ class RSSMWorldModel(SceneDecoder):
             frames.append((image,tokens,mask,ego))
         prediction=stack_predictions(frames)
         if flows:prediction['flow']=torch.stack(flows,1)
+        if fallback_flows:
+            prediction['fallback_flow']=torch.stack(fallback_flows,1)
+            prediction['geometry_trust']=torch.stack(trusts,1)
         if renders:
             prediction['warp_rgb']=torch.stack(renders,1)
             prediction['render_support']=torch.stack(supports,1)
@@ -151,6 +157,7 @@ class RSSMWorldModel(SceneDecoder):
         if self.flow_weight:
             from .spatial import flow_regularizer
             flow_loss=flow_regularizer(prediction['flow'])
+            if 'fallback_flow' in prediction:flow_loss=.5*(flow_loss+flow_regularizer(prediction['fallback_flow']))
             total=total+self.flow_weight*flow_loss
             logs['posterior_flow_regularizer']=float(flow_loss.detach())
         if self.open_loop_weight:
@@ -164,6 +171,7 @@ class RSSMWorldModel(SceneDecoder):
                 logs['prior_gradient_l1']=float(gradient.detach())
             if self.flow_weight:
                 flow_loss=flow_regularizer(imagined['flow'])
+                if 'fallback_flow' in imagined:flow_loss=.5*(flow_loss+flow_regularizer(imagined['fallback_flow']))
                 total=total+self.open_loop_weight*self.flow_weight*flow_loss
                 logs['prior_flow_regularizer']=float(flow_loss.detach())
             logs.update(open_loop_reconstruction=float(open_loss.detach()),open_loop_rgb_l1=open_logs['rgb_l1'])

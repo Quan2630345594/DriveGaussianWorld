@@ -6,13 +6,14 @@ from pathlib import Path
 from drive_gaussian_world.common import read_json,write_json
 
 
-def stage_options(name,projection_samples=1,normalize_visibility=False):
+def stage_options(name,projection_samples=1,normalize_visibility=False,hybrid_fill=False):
     options=dict(stochastic=64,open_loop_weight=1.,rgb_weight=2.,kl_weight=.01,flow_weight=.05)
     if name.startswith('projective'):
         options.update(decoder='projective',gradient_weight=.5)
         # Omit old default values so pre-existing resume configs remain exact.
         if projection_samples!=1:options['projection_samples']=projection_samples
         if normalize_visibility:options['normalize_visibility']=True
+        if hybrid_fill:options['hybrid_fill']=True
     elif name.startswith('v2'):options['decoder']='spatial'
     else:options.update(decoder='multiscale',appearance_scale=.15,gradient_weight=.5)
     return options
@@ -32,6 +33,7 @@ def main():
     parser.add_argument('--seed',type=int,default=42)
     parser.add_argument('--projection-samples',type=int,choices=[1,2,3,4],default=1)
     parser.add_argument('--normalize-visibility',action='store_true')
+    parser.add_argument('--hybrid-fill',action='store_true')
     parser.add_argument('--stages',nargs='+',default=['multiscale','no_geometry','no_future_motion'])
     args=parser.parse_args()
     if not os.environ.get('CUDA_VISIBLE_DEVICES') or ',' in os.environ['CUDA_VISIBLE_DEVICES']:raise ValueError('exactly one physical GPU required')
@@ -49,9 +51,9 @@ def main():
         ng,na=known[name]
         verify_stage_config(root/name,dict(dataset=args.dataset,seed=args.seed,no_geometry=ng,no_actions=na,
             hidden=256,history=4,horizon=8,batch_size=16,steps=6000,precision='fp32',
-            model_options=stage_options(name,args.projection_samples,args.normalize_visibility)))
+            model_options=stage_options(name,args.projection_samples,args.normalize_visibility,args.hybrid_fill)))
     write_json(root/'protocol.json',dict(dataset=args.dataset,stages=args.stages,selection='validation only',seed=args.seed,
-        physical_gpu=os.environ['CUDA_VISIBLE_DEVICES'],projection_samples=args.projection_samples,normalize_visibility=args.normalize_visibility,comparison='Same decoder capacity, optimizer, budgets and dataset.',
+        physical_gpu=os.environ['CUDA_VISIBLE_DEVICES'],projection_samples=args.projection_samples,normalize_visibility=args.normalize_visibility,hybrid_fill=args.hybrid_fill,comparison='Same decoder capacity, optimizer, budgets and dataset.',
         future_motion_ablation='Only future actions zeroed; historical motion and speed remain observed.'))
     for name in args.stages:
         if name not in known:raise ValueError('unknown stage '+name)
@@ -62,7 +64,7 @@ def main():
         if not complete:
             train(args.dataset,out,steps=6000,batch_size=16,history=4,horizon=8,hidden=256,seed=args.seed,
                   threads=2,no_geometry=ng,no_actions=na,device='cuda:0',precision='fp32',
-                  model_options=stage_options(name,args.projection_samples,args.normalize_visibility),
+                  model_options=stage_options(name,args.projection_samples,args.normalize_visibility,args.hybrid_fill),
                   resume=(out/'last.pt').exists(),val_every=200,patience=8,min_delta=.0005,max_seconds=1800,memory_fraction=.15)
         if read_json(out/'training_summary.json')['status']!='COMPLETED':
             write_json(root/'status.json',dict(status='PAUSED',stage=name));return

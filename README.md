@@ -78,7 +78,7 @@ L_total = L_reconstruction_posterior + L_reconstruction_prior
 
 第二阶段增加 `decoder=projective`：由历史 DGGT 槽位拟合相机内参和插值逆深度，按给定自车运动前向投影，再由多尺度网络修复有限像素位移、颜色及未覆盖区域。它是静态深度图投影，RGB 仍未渲染预测 Gaussian；移动物体、遮挡和前端误差仍是研究限制。
 
-当前研究使用训练集运动一致性筛选，保留15条训练日志，验证日志不变。投影候选、匹配几何/未来运动消融和多种子确认遵循[固定实验协议](configs/phase2_projective_area3_protocol.json)。新日期 KITTI 日志已收集并完成 DGGT 缓存，模型冻结前保持未评分。候选仍在验证，尚不作最终效果或泛化结论；最新状态见[第二阶段进度](docs/PHASE2_PROGRESS.md)，结构与损失见[RSSM 技术说明](docs/RSSM.md)。
+当前研究使用训练集运动一致性筛选，保留15条训练日志，验证日志不变。投影候选、匹配几何/未来运动消融和多种子确认遵循[固定实验协议](configs/phase2_projective_area3_protocol.json)。新日期 KITTI 日志已收集并完成 DGGT 缓存，模型冻结前保持未评分。已完成的单种子匹配消融见[第二阶段诊断结果](docs/PHASE2_RESULTS.md)。候选仍在验证，尚不作最终效果或泛化结论；最新状态见[第二阶段进度](docs/PHASE2_PROGRESS.md)，结构与损失见[RSSM 技术说明](docs/RSSM.md)。
 
 ## 技术文档
 

@@ -40,14 +40,18 @@ def diagnose(dataset,checkpoint,output,device='cuda:0'):
                     dx=(pred[i][...,:,1:]-pred[i][...,:,:-1])-(gt[i][...,:,1:]-gt[i][...,:,:-1])
                     dy=(pred[i][...,1:,:]-pred[i][...,:-1,:])-(gt[i][...,1:,:]-gt[i][...,:-1,:])
                     row[label+'_gradient_l1']=float((dx.abs().mean()+dy.abs().mean())/2)
-                if 'flow' in prior:
-                    flow=prior['flow'][i]
+                for flow_name in ['flow','fallback_flow']:
+                    if flow_name not in prior:continue
+                    flow=prior[flow_name][i]
                     dx=flow[..., :,1:]-flow[..., :,:-1];dy=flow[...,1:,:]-flow[...,:-1,:]
                     ux,vx=dx[:,0,:-1,:],dx[:,1,:-1,:]
                     uy,vy=dy[:,0,:,:-1],dy[:,1,:,:-1]
                     det=(1+ux)*(1+vy)-vx*uy
-                    row['flow_fold_fraction']=float((det<=0).float().mean())
-                    row['flow_tv']=float(dx.abs().mean()+dy.abs().mean())
+                    row[flow_name+'_fold_fraction']=float((det<=0).float().mean())
+                    row[flow_name+'_tv']=float(dx.abs().mean()+dy.abs().mean())
+                if 'geometry_trust' in prior:
+                    row['geometry_trust_mean']=float(prior['geometry_trust'][i].mean())
+                    row['projection_support_mean']=float(prior['render_support'][i].mean())
                 row['latent_ablation_rgb_change']=float((prior['rgb'][i]-latent_zero['rgb'][i]).abs().mean())
                 row['rgb_change_from_persistence']=float((prior['rgb'][i]-persistence[i]).abs().mean())
                 row['rgb_action_response']=float((prior['rgb'][i]-altered['rgb'][i]).abs().mean())

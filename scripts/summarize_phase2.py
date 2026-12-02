@@ -25,7 +25,7 @@ def summarize(baseline,study,output,visual_reviewed=False,candidate="multiscale"
         checks={'psnr_gain':m['prior_mean']['prior_psnr']-b['prior_mean']['prior_psnr'],
             'both_logs_lower_l1':all(m['scenes'][k]['prior_l1']<b['scenes'][k]['prior_l1'] for k in b['scenes']),
             'lower_gradient_error':m['prior_mean']['prior_gradient_l1']<b['prior_mean']['prior_gradient_l1'],
-            'fold_fraction':m['prior_mean']['flow_fold_fraction'],'visual_reviewed':visual_reviewed}
+            'fold_fraction':max(m['prior_mean']['flow_fold_fraction'],m['prior_mean'].get('fallback_flow_fold_fraction',0.)),'visual_reviewed':visual_reviewed}
         checks['numeric_pass']=checks['psnr_gain']>=.3 and checks['both_logs_lower_l1'] and checks['lower_gradient_error'] and checks['fold_fraction']<=.002
         if checks['numeric_pass'] and visual_reviewed:selected=candidate
     ego='analytic'
